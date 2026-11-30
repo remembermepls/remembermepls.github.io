@@ -78,6 +78,7 @@ header h1 em{font:700 12px var(--body);color:var(--muted);font-style:normal;marg
 .btn{border:0;border-radius:999px;padding:12px 22px;font-weight:700;cursor:pointer;background:var(--panel);border:1px solid var(--line)}
 .btn.primary{background:var(--pink);border-color:var(--pink);color:#fff}
 .btn.mint{border-color:var(--mint);color:var(--mint)}
+.btn.gold{border-color:var(--gold);color:var(--gold)}
 .btn:disabled{opacity:.35;cursor:not-allowed}
 .toast{min-height:20px;font-size:13px;color:var(--muted);flex-basis:100%;text-align:right}
 .toast.err{color:var(--pink)}
@@ -112,6 +113,7 @@ header h1 em{font:700 12px var(--body);color:var(--muted);font-style:normal;marg
     <div class="preview" id="preview"></div>
     <div class="btns">
       <button class="btn primary" id="sendBtn" disabled>문제내기</button>
+      <button class="btn gold" id="hintBtn" disabled>💡 힌트</button>
       <button class="btn mint" id="revealBtn" disabled>정답 공개</button>
       <button class="btn" id="clearBtn">화면 비우기</button>
     </div>
@@ -134,7 +136,7 @@ let selected = null;
 let level = 0;   // 0 = 전체, "k" = 천만 한국 영화
 try { const v = localStorage.getItem(LEVEL_KEY); level = v === "k" ? "k" : 0; } catch (e) {}
 // (노래를 보고 있을 때는 천만 영화 탭이 없으므로 아래 CAT 설정 뒤에 다시 맞춘다)
-let live = { id: null, revealed: false };
+let live = { id: null, revealed: false, hints: 0 };
 let used = new Set();
 try { used = new Set(JSON.parse(localStorage.getItem(USED_KEY) || "[]")); } catch (e) {}
 const saveUsed = () => { try { localStorage.setItem(USED_KEY, JSON.stringify([...used])); } catch (e) {} };
@@ -155,12 +157,10 @@ MOVIES.forEach(m => {
   if (emojiCount(m.emoji) > 4) b.querySelector(".e").classList.add("long");
   if (emojiCount(m.emoji) > 6) b.querySelector(".e").classList.add("xl");
   b.querySelector(".t").textContent = m.title;
-  if (m.type === "song") {
-    const a = document.createElement("span");
-    a.className = "a";
-    a.textContent = `${m.artist} · ${m.year}`;
-    b.appendChild(a);
-  }
+  const a = document.createElement("span");
+  a.className = "a";
+  a.textContent = m.type === "song" ? `${m.artist} · ${m.year}` : `${m.genre} · ${m.year}`;   // 영화는 힌트로 나갈 장르와 연도
+  b.insertBefore(a, b.querySelector(".k"));
   if (m.k10m) b.insertAdjacentHTML("beforeend", `<span class="k">🇰🇷 천만 영화</span>`);
   b.onclick = () => { selected = m.id; render(); };
   b.ondblclick = () => { selected = m.id; send(); };
@@ -262,11 +262,15 @@ function render() {
   if (cur) {
     const s = document.createElement("small");
     s.style.marginTop = "2px";
-    s.textContent = `지금 화면: ${cur.type === "song" ? "🎵" : "🎬"} ${cur.title}${live.revealed ? " (정답 공개됨)" : ""}`;
+    s.textContent = `지금 화면: ${cur.type === "song" ? "🎵" : "🎬"} ${cur.title}${live.revealed ? " (정답 공개됨)" : live.hints ? ` (힌트 ${live.hints}개 공개)` : ""}`;
     p.lastElementChild.appendChild(s);
   }
   $("sendBtn").disabled = !sel;
   $("revealBtn").disabled = !cur || live.revealed;
+  const hs = cur ? hintsOf(cur) : [], nextHint = hs[live.hints || 0];
+  $("hintBtn").disabled = !cur || live.revealed || !nextHint;
+  $("hintBtn").textContent = !cur ? "💡 힌트" : nextHint ? `💡 힌트 ${(live.hints || 0) + 1} · ${nextHint.name}` : "💡 힌트 다 씀";
+  $("hintBtn").title = nextHint ? `참가자 화면에 "${nextHint.text}" 표시` : "";
 }
 
 let tt;
@@ -279,7 +283,7 @@ function toast(text, err) {
 }
 
 function post(msg, okText) {
-  const btns = ["sendBtn", "revealBtn", "clearBtn"].map($);
+  const btns = ["sendBtn", "hintBtn", "revealBtn", "clearBtn"].map($);
   btns.forEach(b => b.disabled = true);
   return publish(msg)
     .then(() => { toast(okText); return true; })
@@ -300,6 +304,10 @@ function send() {
   });
 }
 $("sendBtn").onclick = send;
+$("hintBtn").onclick = () => {
+  const m = findMovie(live.id), h = m && hintsOf(m)[live.hints || 0];
+  if (h) post({ t: "h", id: m.id }, `힌트를 보냈어요: ${h.text}`);
+};
 $("revealBtn").onclick = () => {
   if (live.id) post({ t: "a", id: live.id }, "정답을 공개했어요.");
 };
