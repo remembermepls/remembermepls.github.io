@@ -55,6 +55,36 @@
           ".write": true
         }
       }
+    },
+    "party": {
+      "rooms": {
+        "$code": {
+          ".read": true,
+          "meta": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['created', 'host'])"
+          },
+          "state": {
+            ".write": true
+          },
+          "players": {
+            ".write": "!newData.exists()",
+            "$pid": {
+              ".write": true,
+              ".validate": "newData.hasChildren(['name', 'score']) && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('score').isNumber()"
+            }
+          },
+          "answers": {
+            ".write": "!newData.exists()",
+            "$qk": {
+              "$pid": {
+                ".write": "!data.exists() && $qk === root.child('party/rooms/' + $code + '/state/qk').val() && root.child('party/rooms/' + $code + '/state/status').val() === 'question' && root.child('party/rooms/' + $code + '/players/' + $pid).exists()",
+                ".validate": "newData.hasChildren(['a', 't']) && newData.child('a').isString() && newData.child('a').val().length <= 60 && newData.child('t').isNumber()"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
