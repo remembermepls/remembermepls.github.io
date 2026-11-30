@@ -36,7 +36,7 @@ const label = (m) => ({ t: m.title, s: m.type === "song" ? m.artist : "" });
 let host = store.get(HKEY);           // { code, token, seq: [문제 id], opts }
 let state = null, players = {}, answers = {}, answersQk = null;
 let unsub = [], unsubAnswers = null, ticker = null, busy = false;
-const DEFAULTS = { movie: true, song: true, level: 0, total: 10, mode: "choice", limit: 20 };
+const DEFAULTS = { movie: true, song: true, total: 10, mode: "choice", limit: 20 };
 
 /* ───────── 방 만들기 ───────── */
 function renderSetup(err) {
@@ -53,7 +53,6 @@ function renderSetup(err) {
         <label><input type="checkbox" id="oSong" ${o.song ? "checked" : ""}> 🎵 이모지 노래</label>
       </div>
       <div class="opts">
-        <label class="field"><span>난이도</span>${sel("oLevel", o.level, [[0, "전체"], [1, "쉬움"], [2, "보통"], [3, "어려움"]])}</label>
         <label class="field"><span>문제 수</span>${sel("oTotal", o.total, [[5, "5문제"], [10, "10문제"], [15, "15문제"], [20, "20문제"]])}</label>
         <label class="field"><span>답하는 방식</span>${sel("oMode", o.mode, [["choice", "객관식 (4개 중 고르기)"], ["typed", "주관식 (직접 입력)"]])}</label>
         <label class="field"><span>제한 시간</span>${sel("oLimit", o.limit, [[10, "10초"], [20, "20초"], [30, "30초"], [0, "없음 (진행자가 마감)"]])}</label>
@@ -65,10 +64,10 @@ function renderSetup(err) {
 }
 
 function readOpts() {
-  return { movie: $("oMovie").checked, song: $("oSong").checked, level: Number($("oLevel").value), total: Number($("oTotal").value), mode: $("oMode").value, limit: Number($("oLimit").value) };
+  return { movie: $("oMovie").checked, song: $("oSong").checked, total: Number($("oTotal").value), mode: $("oMode").value, limit: Number($("oLimit").value) };
 }
 function pickSeq(o) {
-  const pool = BANK.filter((m) => (m.type === "song" ? o.song : o.movie) && (!o.level || m.level === o.level));
+  const pool = BANK.filter((m) => (m.type === "song" ? o.song : o.movie));
   return shuffle(pool).slice(0, o.total).map((m) => m.id);
 }
 

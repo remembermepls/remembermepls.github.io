@@ -29,8 +29,6 @@ header h1 span{color:var(--pink)}
 main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px 56px}
 .stage{width:100%;max-width:720px;text-align:center}
 .label{font:800 14px var(--display);color:var(--mint);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;min-height:26px;display:flex;justify-content:center;align-items:center;gap:10px}
-.lv{font:700 12px var(--body);letter-spacing:0;border:1px solid currentColor;border-radius:999px;padding:1px 10px}
-.lv1{color:var(--mint)} .lv2{color:var(--gold)} .lv3{color:var(--pink)}
 .emoji{background:var(--panel);border:1px solid var(--line);border-radius:28px;font-size:clamp(40px,13vw,120px);line-height:1.25;padding:clamp(32px,8vw,64px) 8px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;user-select:none}
 .emoji.pop{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
@@ -78,8 +76,6 @@ function render(animate) {
     if (isNew) {
       $("label").innerHTML = "<span></span><span></span>";
       $("label").firstChild.textContent = `${m.type === "song" ? "🎵" : "🎬"} Question ${count}`;
-      $("label").lastChild.className = `lv lv${m.level}`;
-      $("label").lastChild.textContent = LEVELS[m.level];
       $("emoji").textContent = m.emoji;
       // 이모지가 많을수록 작게 (한 줄 유지)
       const n = Math.max(3, emojiCount(m.emoji));

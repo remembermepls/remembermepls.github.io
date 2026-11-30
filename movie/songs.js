@@ -1,7 +1,6 @@
 // 이모지 노래 맞추기 문제 목록 (2000~2025년 유명한 노래, 한국 노래·아이돌 곡 위주).
 // movies.js 다음에 불러오며, 같은 문제 목록(window.MOVIES)에 type: "song" 으로 합쳐집니다.
 // 이모지는 제목이 아니라 노래의 하이라이트(후렴·가장 유명한 소절)를 순서대로 옮긴 것입니다.
-// 난이도는 이모지 개수로 정해집니다: 5개 이하 = 어려움 · 6개 = 보통 · 7개 이상 = 쉬움
 // 번호(id)는 1001번부터 자동으로 매겨집니다. 중간에 끼워 넣으면 뒤 번호가 밀리니 새 노래는 맨 끝에 추가하세요.
 window.SONGS = [
   // ── 2000년대
@@ -326,7 +325,6 @@ window.SONGS = [
   ["Die With A Smile", "Lady Gaga & Bruno Mars", 2024, "🌍🔚🙋‍♂️🫵🤝💀😊"],
 ];
 
-window.songLevelOf = str => { const n = window.emojiCount(str); return n <= 5 ? 3 : n === 6 ? 2 : 1; };
 window.SONGS.forEach(([title, artist, year, emoji], i) => {
-  window.MOVIES.push({ id: 1001 + i, type: "song", title, artist, year, emoji, level: window.songLevelOf(emoji) });
+  window.MOVIES.push({ id: 1001 + i, type: "song", title, artist, year, emoji });
 });
