@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="이모지 영화·노래 맞추기, 초성 퀴즈, OX 서바이벌, 가위바위보 서바이벌. 함께 즐기는 실시간 게임 모음.">
+<title>게임 모음</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#1d1d1f; --panel:#252528; --line:#34343a;
+  --fg:#f4f4f5; --muted:#8d8d96; --pink:#fd2155; --mint:#08fdd8; --gold:#ffc94d; --blue:#4f7cff; --violet:#b06bff;
+  --display:"Archivo","Noto Sans KR",system-ui,sans-serif;
+  --body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+
+/* ── top bar */
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px max(16px,4vw);position:relative;z-index:2}
+.top b{font:900 20px var(--display);letter-spacing:-.5px}
+.top b span{color:var(--pink)}
+.top a{color:var(--muted);font-size:14px}
+.top a:hover{color:var(--mint)}
+
+/* ── hero */
+.hero{position:relative;padding:clamp(40px,9vw,96px) max(16px,4vw) clamp(36px,7vw,72px);text-align:center;overflow:hidden}
+.hero h1{margin:0;font:900 clamp(44px,12vw,120px)/.95 var(--display);letter-spacing:-.04em;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:var(--pink);text-shadow:.045em .045em 0 var(--mint)}
+.hero p{margin:22px auto 0;text-wrap:balance;max-width:30em;color:var(--muted);font-size:clamp(15px,2.2vw,18px);position:relative;z-index:1}
+.hero .go{display:inline-block;margin-top:28px;background:var(--pink);color:#fff;font-weight:700;border-radius:999px;padding:14px 32px;position:relative;z-index:1;transition:transform .15s}
+.hero .go:hover{transform:translateY(-2px)}
+.float{position:absolute;inset:0;pointer-events:none;z-index:0}
+.float span{position:absolute;font-size:clamp(24px,4.5vw,52px);opacity:.38;animation:bob 6s ease-in-out infinite;filter:saturate(.9)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-16px) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.float span{animation:none}html{scroll-behavior:auto}}
+
+/* ── games */
+main{max-width:1080px;margin:0 auto;padding:0 max(16px,3vw) 72px}
+.sec{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin:8px 0 16px}
+.sec h2{margin:0;font:900 22px var(--body);white-space:nowrap}
+.sec small{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
+.card{--c:var(--pink);position:relative;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;overflow:hidden;transition:transform .2s,border-color .2s}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
+.card:hover{transform:translateY(-4px);border-color:var(--c)}
+.card .ico{font-size:44px;line-height:1.1;margin-bottom:10px;letter-spacing:2px}
+.card h3{margin:0 0 6px;font:900 21px var(--body)}
+.card p{margin:0 0 14px;color:var(--muted);font-size:14.5px;flex:1}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tags span{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted)}
+.tags .live{color:var(--c);border-color:var(--c)}
+.act{display:flex;gap:8px;align-items:center}
+.play{flex:1;text-align:center;background:var(--c);color:#111;font-weight:900;border-radius:999px;padding:11px 18px;transition:filter .15s}
+.play:hover{filter:brightness(1.1)}
+.card.dark-text .play{color:#fff}
+.host{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:10px 14px;white-space:nowrap}
+.host:hover{color:var(--fg);border-color:var(--muted)}
+/* whole card clickable through the play link */
+.play::after{content:"";position:absolute;inset:0}
+.host{position:relative;z-index:1}
+
+.how{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.how div{border:1px dashed var(--line);border-radius:18px;padding:18px}
+.how b{display:block;font:900 28px var(--display);color:var(--mint);line-height:1;margin-bottom:8px}
+.how span{color:var(--muted);font-size:14.5px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 40px}
+footer a:hover{color:var(--mint)}
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Play<span>Room</span></b>
+  <a href="/">포트폴리오 →</a>
+</div>
+
+<header class="hero">
+  <div class="float" aria-hidden="true">
+    <span style="left:6%;top:18%">🎬</span>
+    <span style="left:14%;top:56%;animation-delay:-1.5s">🎵</span>
+    <span style="left:26%;top:4%;animation-delay:-3s">🤔</span>
+    <span style="right:22%;top:80%;animation-delay:-2s">⭕</span>
+    <span style="right:16%;top:12%;animation-delay:-4s">✌️</span>
+    <span style="right:5%;top:60%;animation-delay:-.8s">🍿</span>
+    <span style="left:4%;top:84%;animation-delay:-5s">❌</span>
+  </div>
+  <h1>같이 하면<br>더 <em>재밌는</em> 게임</h1>
+  <p>진행자가 문제를 내면 모두의 화면에 동시에 떠요. 폰만 있으면 바로 참여할 수 있어요.</p>
+  <a class="go" href="#games">게임 고르기 ↓</a>
+</header>
+
+<main id="games">
+  <div class="sec"><h2>함께 하는 실시간 게임</h2><small>진행자 1명 + 참가자 여러 명</small></div>
+  <div class="grid">
+    <article class="card" style="--c:var(--pink)">
+      <div class="ico">🎬🎵</div>
+      <h3>이모지 영화·노래 맞추기</h3>
+      <p>이모지만 보고 영화 제목과 노래를 맞혀요. 영화 100편, 노래 311곡을 난이도별로 골라 낼 수 있어요.</p>
+      <div class="tags"><span class="live">● 실시간</span><span>가입 없음</span><span>411문제</span></div>
+      <div class="act"><a class="play" href="/movie/" style="color:#fff">참가하기</a><a class="host" href="/movie/admin.html">진행자용</a></div>
+    </article>
+
+    <article class="card" style="--c:var(--mint)">
+      <div class="ico">🔤</div>
+      <h3>초성 영화 퀴즈</h3>
+      <p>진행자가 내는 초성을 보고 영화 제목을 맞혀요. "ㄱㅅㅊ"은 무슨 영화일까요?</p>
+      <div class="tags"><span class="live">● 실시간</span><span>영화</span></div>
+      <div class="act"><a class="play" href="/chosung/">참가하기</a><a class="host" href="/chosung/admin.html">진행자용</a></div>
+    </article>
+
+    <article class="card" style="--c:var(--gold)">
+      <div class="ico">⭕❌</div>
+      <h3>OX 서바이벌</h3>
+      <p>이름을 넣고 입장해서 O 또는 X를 골라요. 맞히면 다음 문제로, 틀리면 탈락! 끝까지 살아남아 보세요.</p>
+      <div class="tags"><span class="live">● 실시간</span><span>서바이벌</span></div>
+      <div class="act"><a class="play" href="/ox/">참가하기</a><a class="host" href="/ox/admin.html">진행자용</a></div>
+    </article>
+
+    <article class="card" style="--c:var(--blue)">
+      <div class="ico">✊✌️🖐️</div>
+      <h3>가위바위보 서바이벌</h3>
+      <p>진행자와 가위바위보를 해요. 이기거나 비기면 생존, 지면 탈락. 마지막 한 명이 남을 때까지!</p>
+      <div class="tags"><span class="live">● 실시간</span><span>서바이벌</span></div>
+      <div class="act"><a class="play" href="/rps/" style="color:#fff">참가하기</a><a class="host" href="/rps/admin.html">진행자용</a></div>
+    </article>
+  </div>
+
+  <div class="sec" style="margin-top:40px"><h2>혼자 하는 게임</h2><small>지금 바로</small></div>
+  <div class="grid">
+    <article class="card" style="--c:var(--violet)">
+      <div class="ico">🤔</div>
+      <h3>이모지 퀴즈</h3>
+      <p>영화·속담·사자성어를 이모지로 맞히는 4지선다 10문제. 최고 기록에 도전해 보세요.</p>
+      <div class="tags"><span>혼자</span><span>10문제</span></div>
+      <div class="act"><a class="play" href="/quiz.html" style="color:#fff">시작하기</a></div>
+    </article>
+  </div>
+
+  <div class="how">
+    <div><b>1</b><span>진행자가 <strong style="color:var(--fg)">진행자용</strong> 페이지를 열어요.</span></div>
+    <div><b>2</b><span>참가자들은 <strong style="color:var(--fg)">참가하기</strong> 주소로 들어와요.</span></div>
+    <div><b>3</b><span>진행자가 문제를 내면 모두의 화면에 동시에 나타나요.</span></div>
+  </div>
+</main>
+
+<footer><a href="/">remembermepls.github.io</a></footer>
+</body>
+</html>

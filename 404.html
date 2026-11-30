@@ -18,6 +18,7 @@
   else if (admin) to = "/movie/admin.html";
   else if (p.indexOf("movie") !== -1 || p.indexOf("영화") !== -1) to = "/movie/";
   else if (p.indexOf("quiz") !== -1 || p.indexOf("퀴즈") !== -1) to = "/quiz.html";
+  else if (p.indexOf("game") !== -1 || p.indexOf("play") !== -1 || p.indexOf("게임") !== -1) to = "/games/";
   if (to && to !== location.pathname) location.replace(to + rest);
 })();
 </script>
@@ -37,6 +38,7 @@ a:hover{border-color:#08fdd8;color:#08fdd8}
   <p>페이지를 찾을 수 없어요. 주소를 확인해 주세요.</p>
   <nav>
     <a href="/">홈</a>
+    <a href="/games/">🎮 게임 모음</a>
     <a href="/movie/">🎬 이모지 영화 맞추기</a>
     <a href="/chosung/">🔤 초성 영화 퀴즈</a>
     <a href="/ox/">⭕ OX 서바이벌</a>
