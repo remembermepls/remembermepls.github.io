@@ -13,6 +13,7 @@
   var to = null;
   var admin = p.indexOf("admin") !== -1 || p.indexOf("관리자") !== -1;
   if (p.indexOf("rps") !== -1 || p.indexOf("가위") !== -1) to = admin ? "/rps/admin.html" : "/rps/";
+  else if (p.indexOf("party") !== -1 || p.indexOf("파티") !== -1) to = (admin || p.indexOf("host") !== -1) ? "/party/host.html" : "/party/";
   else if (/(^|\/)ox(\/|$)/.test(p)) to = admin ? "/ox/admin.html" : "/ox/";
   else if (p.indexOf("chosung") !== -1 || p.indexOf("초성") !== -1) to = admin ? "/chosung/admin.html" : "/chosung/";
   else if (admin) to = "/movie/admin.html";

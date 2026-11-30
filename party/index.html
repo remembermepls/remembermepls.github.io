@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="방 코드만 넣으면 폰으로 바로 참여하는 이모지 파티 퀴즈">
+<title>파티 퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Party<span>Quiz</span></h1>
+  <div class="info" id="info"></div>
+</header>
+<main><div class="wrap" id="app"></div></main>
+
+<script type="module">
+import { db, configured, serverNow, esc, store, randomId, cleanName, onValue, set, get } from "./fb.js";
+import { roomRef, ranking, emojiSize, MEDALS } from "./common.js";
+
+const $ = (id) => document.getElementById(id);
+const app = $("app");
+const SKEY = "party-player";
+
+let me = store.get(SKEY);            // { code, pid, name }
+let state = null, players = {}, myAnswer = null, answerQk = null;
+let unsub = [], unsubAnswer = null, ticker = null, joinError = "";
+
+function renderJoin() {
+  $("info").textContent = "";
+  const pre = new URLSearchParams(location.search).get("room") || "";
+  app.innerHTML = `
+    <div class="center">
+      <p class="big">🎉</p>
+      <h2>파티 퀴즈</h2>
+      <p class="sub">진행자 화면에 보이는 방 코드를 입력하세요.</p>
+    </div>
+    <form id="joinForm">
+      <label class="field"><span>방 코드</span>
+        <input class="code" id="code" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" value="${esc(pre.replace(/\D/g, "").slice(0, 4))}"></label>
+      <label class="field"><span>이름 (닉네임)</span>
+        <input id="name" maxlength="12" autocomplete="nickname" placeholder="예: 민석" value="${esc(store.get("party-name") || "")}"></label>
+      <p class="err" id="err">${esc(joinError)}</p>
+      <button class="btn primary block" id="joinBtn">입장하기</button>
+    </form>`;
+  joinError = "";
+  $("joinForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $("code").value.replace(/\D/g, ""), name = cleanName($("name").value).slice(0, 12);
+    if (code.length !== 4) return ($("err").textContent = "방 코드 4자리를 입력해 주세요.");
+    if (!name) return ($("err").textContent = "이름을 입력해 주세요.");
+    $("joinBtn").disabled = true;
+    try {
+      const meta = await get(roomRef(code, "meta"));
+      if (!meta.exists()) throw new Error("그런 방이 없어요. 코드를 다시 확인해 주세요.");
+      const pid = randomId();
+      await set(roomRef(code, `players/${pid}`), { name, score: 0, joined: serverNow() });
+      me = { code, pid, name };
+      store.set(SKEY, me); store.set("party-name", name);
+      enter();
+    } catch (err) {
+      $("err").textContent = err.message.includes("방이") ? err.message : "입장하지 못했어요. 인터넷 연결을 확인해 주세요.";
+      $("joinBtn").disabled = false;
+    }
+  };
+}
+
+function leave(msg) {
+  unsub.forEach((f) => f()); unsub = [];
+  if (unsubAnswer) unsubAnswer(); unsubAnswer = null;
+  clearInterval(ticker);
+  store.del(SKEY); me = null; state = null; players = {}; myAnswer = null; answerQk = null;
+  joinError = msg || "";
+  renderJoin();
+}
+
+function enter() {
+  app.innerHTML = `<p class="note">연결 중…</p>`;
+  unsub.push(onValue(roomRef(me.code, "meta"), (s) => { if (!s.exists()) leave("방이 닫혔어요."); }));
+  unsub.push(onValue(roomRef(me.code, "players"), (s) => {
+    players = s.val() || {};
+    if (state && !players[me.pid]) return leave("방에서 나가졌어요. 다시 입장해 주세요.");
+    render();
+  }));
+  unsub.push(onValue(roomRef(me.code, "state"), (s) => {
+    state = s.val() || { status: "lobby" };
+    if (state.qk !== answerQk) {
+      answerQk = state.qk || null; myAnswer = null;
+      if (unsubAnswer) unsubAnswer(); unsubAnswer = null;
+      if (answerQk) unsubAnswer = onValue(roomRef(me.code, `answers/${answerQk}/${me.pid}`), (a) => { myAnswer = a.val(); render(); });
+    }
+    render();
+  }));
+  clearInterval(ticker);
+  ticker = setInterval(tick, 200);
+}
+
+const timeLeft = () => (state && state.deadline ? Math.max(0, state.deadline - serverNow()) : null);
+function tick() {
+  const bar = document.querySelector(".timer i");
+  if (!bar || !state || state.status !== "question" || !state.deadline) return;
+  const frac = timeLeft() / (state.deadline - state.startAt);
+  bar.style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+  bar.classList.toggle("low", frac < 0.25);
+  if (timeLeft() === 0 && !myAnswer && !document.querySelector(".closed")) render();
+}
+
+async function submit(a) {
+  if (myAnswer || !state || state.status !== "question") return;
+  a = String(a).trim().slice(0, 60);
+  if (!a) return;
+  myAnswer = { a, t: serverNow(), pending: true };
+  render();
+  try { await set(roomRef(me.code, `answers/${state.qk}/${me.pid}`), { a, t: myAnswer.t }); }
+  catch (e) { myAnswer = null; render(); }
+}
+
+function rankHtml(limit) {
+  const list = ranking(players), mine = list.find((p) => p.pid === me.pid);
+  const top = list.slice(0, limit);
+  if (mine && !top.includes(mine)) top.push(mine);
+  return `<ol class="rank">${top.map((p) => `
+    <li class="${p.pid === me.pid ? "me" : ""}"><span class="no">${MEDALS[p.rank - 1] || p.rank}</span>
+    <span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span></li>`).join("")}</ol>`;
+}
+
+function render() {
+  if (!me || !state) return;
+  const myScore = (players[me.pid] && players[me.pid].score) || 0;
+  $("info").innerHTML = `방 <b>${esc(me.code)}</b> · ${esc(me.name)} · <b>${myScore}</b>점`;
+  const st = state.status;
+
+  if (st === "lobby") {
+    app.innerHTML = `<div class="center"><p class="big">⏳</p><h2>곧 시작해요</h2>
+      <p class="sub">진행자가 게임을 시작하면 문제가 나타나요.</p>
+      <div class="chips">${ranking(players).map((p) => `<span class="${p.pid === me.pid ? "me" : ""}">${esc(p.name)}</span>`).join("")}</div>
+      <p class="hint">${Object.keys(players).length}명 입장</p>
+      <p style="margin-top:28px"><button class="btn" id="leaveBtn">나가기</button></p></div>`;
+    $("leaveBtn").onclick = () => leave();
+    return;
+  }
+
+  if (st === "question" || st === "reveal") {
+    const reveal = st === "reveal";
+    const closed = !reveal && timeLeft() === 0;
+    const right = reveal && state.results && state.results[me.pid] === true;
+    const gain = (reveal && state.gain && state.gain[me.pid]) || 0;
+    const head = `
+      <div class="qmeta"><b>${state.kind === "song" ? "🎵 노래" : "🎬 영화"} · ${state.n} / ${state.total}</b><span>${state.kind === "song" ? "어떤 노래일까요?" : "어떤 영화일까요?"}</span></div>
+      <div class="timer" ${state.deadline && !reveal ? "" : "hidden"}><i></i></div>
+      <div class="emoji" style="font-size:${emojiSize(state.emoji)}">${esc(state.emoji)}</div>`;
+    let body;
+    if (state.choices) {
+      body = `<div class="choices">${state.choices.map((c, i) => {
+        const picked = myAnswer && myAnswer.a === String(i);
+        const cls = reveal ? (i === state.answerIndex ? "right" : picked ? "wrong" : "") : picked ? "picked" : "";
+        return `<button class="choice ${cls}" data-i="${i}" ${myAnswer || reveal || closed ? "disabled" : ""}><span>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</span></button>`;
+      }).join("")}</div>`;
+    } else if (reveal || myAnswer || closed) {
+      body = `<div class="answer"><small>내 답</small><span style="font-weight:700">${myAnswer ? esc(myAnswer.a) : "(제출 안 함)"}</span></div>`;
+    } else {
+      body = `<form class="typed" id="typed"><input id="ans" maxlength="60" autocomplete="off" autocapitalize="off" placeholder="정답 입력"><button class="btn primary">제출</button></form>`;
+    }
+    let foot;
+    if (reveal) {
+      foot = `<p class="verdict ${right ? "ok" : "no"}">${right ? `정답! +${gain}점` : myAnswer ? "아쉬워요 😅" : "시간 초과 ⏰"}</p>
+        <div class="answer"><small>정답</small><b>${esc(state.answer)}</b>${state.answerSub ? `<small>${esc(state.answerSub)}</small>` : ""}</div>`;
+    } else {
+      foot = `<p class="note ${closed ? "closed" : ""}">${myAnswer ? "제출 완료! 결과를 기다리는 중…" : closed ? "시간이 끝났어요." : ""}</p>`;
+    }
+    const keep = document.activeElement && document.activeElement.id === "ans" ? document.activeElement.value : null;
+    app.innerHTML = head + body + foot;
+    app.querySelectorAll(".choice").forEach((b) => (b.onclick = () => submit(b.dataset.i)));
+    const f = $("typed");
+    if (f) {
+      if (keep !== null) { $("ans").value = keep; $("ans").focus(); }
+      f.onsubmit = (e) => { e.preventDefault(); submit($("ans").value); };
+    }
+    tick();
+    return;
+  }
+
+  // scores / ended
+  const list = ranking(players), mine = list.find((p) => p.pid === me.pid);
+  const ended = st === "ended";
+  app.innerHTML = `<div class="center"><p class="big">${ended ? "🏆" : "📊"}</p>
+    <h2>${ended ? "최종 결과" : "중간 순위"}</h2>
+    <p class="sub">${mine ? `${esc(me.name)}님은 ${list.length}명 중 <b style="color:var(--mint)">${mine.rank}위</b>예요.` : ""}</p></div>
+    ${rankHtml(ended ? 10 : 5)}
+    ${ended ? `<p class="center"><button class="btn" id="leaveBtn">나가기</button></p>` : `<p class="note">다음 문제를 기다리는 중…</p>`}`;
+  if (ended) $("leaveBtn").onclick = () => leave();
+}
+
+if (!configured || !db) app.innerHTML = `<div class="center"><p class="big">🔧</p><h2>설정이 필요해요</h2><p class="sub">Firebase 설정이 비어 있어요.</p></div>`;
+else if (me && me.code && me.pid) enter();
+else renderJoin();
+</script>
+</body>
+</html>

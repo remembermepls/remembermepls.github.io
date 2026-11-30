@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>파티 퀴즈 진행자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Party<span>Quiz</span> <small style="font:700 12px var(--body);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 6px;vertical-align:middle">진행자</small></h1>
+  <div class="info" id="info"></div>
+</header>
+<main><div class="wrap wide" id="app"></div></main>
+
+<!-- 문제 목록 (이모지 영화 100편 + 노래). 정답이 들어 있어서 진행자 화면에서만 불러온다. -->
+<script src="../movie/movies.js"></script>
+<script src="../movie/songs.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
+<script type="module">
+import { db, configured, serverNow, esc, store, randomId, onValue, set, update, remove, get } from "./fb.js";
+import { roomRef, isCorrect, pointsFor, ranking, shuffle, emojiSize, MEDALS } from "./common.js";
+
+const $ = (id) => document.getElementById(id);
+const app = $("app");
+const HKEY = "party-host";
+const BANK = window.MOVIES;
+const find = (id) => BANK.find((m) => m.id === id);
+const label = (m) => ({ t: m.title, s: m.type === "song" ? m.artist : "" });
+
+let host = store.get(HKEY);           // { code, token, seq: [문제 id], opts }
+let state = null, players = {}, answers = {}, answersQk = null;
+let unsub = [], unsubAnswers = null, ticker = null, busy = false;
+const DEFAULTS = { movie: true, song: true, level: 0, total: 10, mode: "choice", limit: 20 };
+
+/* ───────── 방 만들기 ───────── */
+function renderSetup(err) {
+  $("info").textContent = "";
+  const o = { ...DEFAULTS, ...(store.get("party-opts") || {}) };
+  const sel = (id, v, opts) => `<select id="${id}">${opts.map(([val, text]) => `<option value="${val}" ${String(v) === String(val) ? "selected" : ""}>${text}</option>`).join("")}</select>`;
+  app.innerHTML = `
+    <div class="center"><p class="big">🎉</p><h2>파티 퀴즈 방 만들기</h2>
+      <p class="sub">방을 만들면 코드가 나와요. 참가자들은 폰으로 코드를 입력해 들어옵니다.</p></div>
+    <div style="max-width:620px;margin:0 auto">
+      <div class="field"><span>문제 종류</span></div>
+      <div class="checks">
+        <label><input type="checkbox" id="oMovie" ${o.movie ? "checked" : ""}> 🎬 이모지 영화</label>
+        <label><input type="checkbox" id="oSong" ${o.song ? "checked" : ""}> 🎵 이모지 노래</label>
+      </div>
+      <div class="opts">
+        <label class="field"><span>난이도</span>${sel("oLevel", o.level, [[0, "전체"], [1, "쉬움"], [2, "보통"], [3, "어려움"]])}</label>
+        <label class="field"><span>문제 수</span>${sel("oTotal", o.total, [[5, "5문제"], [10, "10문제"], [15, "15문제"], [20, "20문제"]])}</label>
+        <label class="field"><span>답하는 방식</span>${sel("oMode", o.mode, [["choice", "객관식 (4개 중 고르기)"], ["typed", "주관식 (직접 입력)"]])}</label>
+        <label class="field"><span>제한 시간</span>${sel("oLimit", o.limit, [[10, "10초"], [20, "20초"], [30, "30초"], [0, "없음 (진행자가 마감)"]])}</label>
+      </div>
+      <p class="err" id="err">${esc(err || "")}</p>
+      <button class="btn primary block" id="createBtn">방 만들기</button>
+    </div>`;
+  $("createBtn").onclick = createRoom;
+}
+
+function readOpts() {
+  return { movie: $("oMovie").checked, song: $("oSong").checked, level: Number($("oLevel").value), total: Number($("oTotal").value), mode: $("oMode").value, limit: Number($("oLimit").value) };
+}
+function pickSeq(o) {
+  const pool = BANK.filter((m) => (m.type === "song" ? o.song : o.movie) && (!o.level || m.level === o.level));
+  return shuffle(pool).slice(0, o.total).map((m) => m.id);
+}
+
+async function createRoom() {
+  const o = readOpts();
+  if (!o.movie && !o.song) return ($("err").textContent = "문제 종류를 하나 이상 골라 주세요.");
+  const seq = pickSeq(o);
+  if (seq.length < 1) return ($("err").textContent = "조건에 맞는 문제가 없어요.");
+  $("createBtn").disabled = true;
+  store.set("party-opts", o);
+  try {
+    let code = "";
+    for (let i = 0; i < 20 && !code; i++) {
+      const c = String(Math.floor(1000 + Math.random() * 9000));
+      const m = await get(roomRef(c, "meta"));
+      // 비어 있거나 12시간 넘게 지난 방 번호는 다시 쓴다
+      if (!m.exists() || serverNow() - (m.val().created || 0) > 12 * 3600 * 1000) code = c;
+    }
+    if (!code) throw new Error("no code");
+    const token = randomId();
+    await remove(roomRef(code, "players")); await remove(roomRef(code, "answers"));
+    await set(roomRef(code, "state"), { status: "lobby", total: seq.length });
+    await set(roomRef(code, "meta"), { created: serverNow(), host: token });
+    host = { code, token, seq, opts: o };
+    store.set(HKEY, host);
+    enter();
+  } catch (e) {
+    renderSetup("방을 만들지 못했어요. 인터넷 연결과 Firebase 규칙을 확인해 주세요.");
+  }
+}
+
+/* ───────── 방 들어가기 / 구독 ───────── */
+function stop() {
+  unsub.forEach((f) => f()); unsub = [];
+  if (unsubAnswers) unsubAnswers(); unsubAnswers = null;
+  clearInterval(ticker);
+  state = null; players = {}; answers = {}; answersQk = null;
+}
+function enter() {
+  stop();
+  app.innerHTML = `<p class="note">연결 중…</p>`;
+  unsub.push(onValue(roomRef(host.code, "meta"), (s) => {
+    if (!s.exists() || s.val().host !== host.token) { stop(); store.del(HKEY); host = null; renderSetup("이전 방이 없어졌어요. 새로 만들어 주세요."); }
+  }));
+  unsub.push(onValue(roomRef(host.code, "players"), (s) => { players = s.val() || {}; render(); maybeAutoClose(); }));
+  unsub.push(onValue(roomRef(host.code, "state"), (s) => {
+    state = s.val() || { status: "lobby", total: host.seq.length };
+    if (state.qk !== answersQk) {
+      answersQk = state.qk || null; answers = {};
+      if (unsubAnswers) unsubAnswers(); unsubAnswers = null;
+      if (answersQk) unsubAnswers = onValue(roomRef(host.code, `answers/${answersQk}`), (a) => { answers = a.val() || {}; render(); maybeAutoClose(); });
+    }
+    render();
+  }));
+  ticker = setInterval(tick, 200);
+}
+
+/* ───────── 진행 ───────── */
+const S = (patch) => update(roomRef(host.code, "state"), patch);
+const guard = (fn) => async (...a) => { if (busy) return; busy = true; try { await fn(...a); } finally { busy = false; } };
+
+const startQuestion = guard(async (n) => {
+  const m = find(host.seq[n - 1]);
+  if (!m) return endGame();
+  const o = host.opts;
+  let choices = null, answerIndexLocal = null;
+  if (o.mode === "choice") {
+    const others = shuffle(BANK.filter((x) => (x.type || "movie") === (m.type || "movie") && x.title !== m.title)).slice(0, 3);
+    const all = shuffle([m, ...others]);
+    choices = all.map(label);
+    answerIndexLocal = all.indexOf(m);
+  }
+  host.cur = { n, id: m.id, answerIndex: answerIndexLocal };
+  store.set(HKEY, host);
+  const now = serverNow();
+  await set(roomRef(host.code, "state"), {
+    status: "question", n, total: host.seq.length, qk: `q${n}_${now}`,
+    kind: m.type === "song" ? "song" : "movie", emoji: m.emoji, mode: o.mode, choices,
+    startAt: now, deadline: o.limit ? now + o.limit * 1000 : 0,
+  });
+});
+
+function grade(pid) {
+  const a = answers[pid], m = find(host.cur.id);
+  if (!a) return false;
+  return state.choices ? a.a === String(host.cur.answerIndex) : isCorrect(a.a, m.title);
+}
+const gainFor = (pid) => pointsFor(answers[pid] ? answers[pid].t : state.deadline, state.startAt, state.deadline);
+
+const reveal = guard(async () => {
+  if (!state || state.status !== "question" || !host.cur) return;
+  const m = find(host.cur.id), results = {}, gain = {};
+  for (const pid of Object.keys(players)) { results[pid] = grade(pid); if (results[pid]) gain[pid] = gainFor(pid); }
+  await S({ status: "reveal", answer: m.title, answerSub: m.type === "song" ? `${m.artist} · ${m.year}` : "", answerIndex: host.cur.answerIndex, results, gain, committed: false });
+});
+
+// 진행자가 직접 정답/오답을 바꿔 줄 수 있다 (주관식에서 표기가 조금 다른 답 인정용)
+async function toggle(pid) {
+  if (!state || state.status !== "reveal" || state.committed) return;
+  const now = !(state.results && state.results[pid]);
+  await S({ [`results/${pid}`]: now, [`gain/${pid}`]: now ? gainFor(pid) : null });
+}
+
+const showScores = guard(async () => {
+  if (!state || state.status !== "reveal") return;
+  if (!state.committed) {
+    const patch = {};
+    for (const [pid, g] of Object.entries(state.gain || {})) if (players[pid]) patch[`players/${pid}/score`] = (players[pid].score || 0) + g;
+    patch["state/committed"] = true;
+    patch["state/status"] = state.n >= state.total ? "ended" : "scores";
+    await update(roomRef(host.code), patch);
+  } else await S({ status: state.n >= state.total ? "ended" : "scores" });
+});
+const endGame = guard(async () => { await S({ status: "ended" }); });
+
+const playAgain = guard(async () => {
+  host.seq = pickSeq(host.opts); host.cur = null; store.set(HKEY, host);
+  const patch = { state: { status: "lobby", total: host.seq.length }, answers: null };
+  for (const pid of Object.keys(players)) patch[`players/${pid}/score`] = 0;
+  await update(roomRef(host.code), patch);
+});
+async function closeRoom() {
+  if (!confirm("방을 닫을까요? 참가자들도 모두 나가집니다.")) return;
+  const code = host.code;
+  stop(); store.del(HKEY); host = null;
+  try { await remove(roomRef(code, "meta")); await remove(roomRef(code, "state")); await remove(roomRef(code, "players")); await remove(roomRef(code, "answers")); } catch (e) {}
+  renderSetup();
+}
+async function kick(pid) {
+  if (confirm(`${players[pid].name} 님을 내보낼까요?`)) await remove(roomRef(host.code, `players/${pid}`));
+}
+
+const timeLeft = () => (state && state.deadline ? Math.max(0, state.deadline - serverNow()) : null);
+function maybeAutoClose() {
+  if (!state || state.status !== "question" || busy) return;
+  const ids = Object.keys(players);
+  if (ids.length && ids.every((pid) => answers[pid])) reveal();
+}
+function tick() {
+  if (!state || state.status !== "question") return;
+  const bar = document.querySelector(".timer i");
+  if (bar && state.deadline) {
+    const frac = timeLeft() / (state.deadline - state.startAt);
+    bar.style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+    bar.classList.toggle("low", frac < 0.25);
+    const sec = $("sec"); if (sec) sec.textContent = Math.ceil(timeLeft() / 1000) + "초";
+  }
+  if (state.deadline && serverNow() > state.deadline + 800) reveal();   // 마감 직전에 낸 답이 도착할 여유
+}
+
+/* ───────── 화면 ───────── */
+const joinUrl = () => new URL("./", location.href).href;
+function drawQr() {
+  const el = $("qr");
+  if (!el || !window.QRCode) return;
+  el.innerHTML = "";
+  new QRCode(el, { text: `${joinUrl()}?room=${host.code}`, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.M });
+}
+function rankHtml(limit, withGain) {
+  return `<ol class="rank">${ranking(players).slice(0, limit).map((p) => `
+    <li><span class="no">${MEDALS[p.rank - 1] || p.rank}</span><span class="nm">${esc(p.name)}</span>
+    <span class="sc">${p.score}${withGain && state.gain && state.gain[p.pid] ? `<span class="gain">+${state.gain[p.pid]}</span>` : ""}</span></li>`).join("")}</ol>`;
+}
+
+function render() {
+  if (!host || !state) return;
+  const ids = Object.keys(players), st = state.status;
+  $("info").innerHTML = `방 <b>${esc(host.code)}</b> · ${ids.length}명`;
+
+  if (st === "lobby") {
+    app.innerHTML = `<div class="center">
+      <p class="sub" style="margin-bottom:0">방 코드</p>
+      <div class="code" id="roomCode">${esc(host.code)}</div>
+      <div class="join"><div id="qr"></div>
+        <div class="url">폰으로 <b>${esc(joinUrl().replace(/^https?:\/\//, ""))}</b> 에 들어와<br>방 코드를 입력하세요. QR을 찍으면 코드가 자동으로 들어가요.</div></div>
+      <div class="chips" id="lobbyPlayers">${ranking(players).map((p) => `<span data-pid="${p.pid}" title="눌러서 내보내기" style="cursor:pointer">${esc(p.name)}</span>`).join("") || `<span style="border-style:dashed;color:var(--muted)">아직 아무도 없어요</span>`}</div>
+      <p class="hint">${ids.length}명 입장 · ${host.seq.length}문제 · ${host.opts.mode === "choice" ? "객관식" : "주관식"} · ${host.opts.limit ? host.opts.limit + "초" : "시간 제한 없음"}</p>
+      <div class="row" style="margin-top:20px">
+        <button class="btn primary" id="startBtn" ${ids.length ? "" : "disabled"}>게임 시작</button>
+        <button class="btn" id="closeBtn">방 닫기</button>
+      </div></div>`;
+    drawQr();
+    $("startBtn").onclick = () => startQuestion(1);
+    $("closeBtn").onclick = closeRoom;
+    app.querySelectorAll("#lobbyPlayers [data-pid]").forEach((c) => (c.onclick = () => kick(c.dataset.pid)));
+    return;
+  }
+
+  if (st === "question" || st === "reveal") {
+    const isReveal = st === "reveal";
+    const done = ids.filter((pid) => answers[pid]).length;
+    const right = isReveal ? ids.filter((pid) => state.results && state.results[pid]).length : 0;
+    const head = `
+      <div class="qmeta"><b>${state.kind === "song" ? "🎵 노래" : "🎬 영화"} · ${state.n} / ${state.total}</b><span id="sec"></span></div>
+      <div class="timer" ${state.deadline && !isReveal ? "" : "hidden"}><i></i></div>
+      <div class="emoji" style="font-size:${emojiSize(state.emoji)}">${esc(state.emoji)}</div>`;
+    let body = "";
+    if (state.choices) {
+      body = `<div class="choices" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${state.choices.map((c, i) =>
+        `<div class="choice ${isReveal && i === state.answerIndex ? "right" : ""}" style="cursor:default"><span>${esc(c.t)}${c.s ? `<small>${esc(c.s)}</small>` : ""}</span>
+         ${isReveal ? `<span style="margin-left:auto;color:var(--muted)">${ids.filter((pid) => answers[pid] && answers[pid].a === String(i)).length}명</span>` : ""}</div>`).join("")}</div>`;
+    }
+    if (!isReveal) {
+      app.innerHTML = head + body + `
+        <div class="chips">${ranking(players).map((p) => `<span class="${answers[p.pid] ? "done" : ""}">${answers[p.pid] ? "✓ " : ""}${esc(p.name)}</span>`).join("")}</div>
+        <div class="hostbar"><div class="count">${done} / ${ids.length}<small>제출</small></div>
+          <button class="btn primary" id="revealBtn">마감하고 정답 공개</button></div>`;
+      $("revealBtn").onclick = reveal;
+      tick();
+      return;
+    }
+    app.innerHTML = head + `
+      <div class="answer"><small>정답</small><b>${esc(state.answer)}</b>${state.answerSub ? `<small>${esc(state.answerSub)}</small>` : ""}</div>
+      ${body}
+      <div class="alist">${ranking(players).map((p) => {
+        const ok = state.results && state.results[p.pid], a = answers[p.pid];
+        const shown = !a ? "(제출 안 함)" : state.choices ? (state.choices[Number(a.a)] || {}).t || "" : a.a;
+        return `<button class="${ok ? "ok" : "no"}" data-pid="${p.pid}" ${state.committed ? "disabled" : ""}><span><span class="who">${esc(p.name)}</span><span class="what">${esc(shown)}</span></span><span>${ok ? "✅" : "❌"}</span></button>`;
+      }).join("")}</div>
+      <p class="hint center">${state.committed ? "" : "이름을 누르면 정답/오답을 바꿀 수 있어요 (표기가 조금 다른 답을 인정할 때)."}</p>
+      <div class="hostbar"><div class="count">${right} / ${ids.length}<small>정답</small></div>
+        <button class="btn primary" id="scoreBtn">${state.n >= state.total ? "최종 결과 보기" : "점수판 보기"}</button></div>`;
+    $("scoreBtn").onclick = showScores;
+    app.querySelectorAll(".alist button").forEach((b) => (b.onclick = () => toggle(b.dataset.pid)));
+    return;
+  }
+
+  const ended = st === "ended";
+  app.innerHTML = `<div class="center"><p class="big">${ended ? "🏆" : "📊"}</p><h2>${ended ? "최종 결과" : `중간 순위 (${state.n} / ${state.total})`}</h2></div>
+    <div style="max-width:620px;margin:0 auto">${rankHtml(10, !ended)}</div>
+    <div class="row" style="margin-top:20px">
+      ${ended ? `<button class="btn primary" id="againBtn">같은 방에서 다시 하기</button>` : `<button class="btn primary" id="nextBtn">다음 문제</button><button class="btn" id="endBtn">여기서 끝내기</button>`}
+      <button class="btn" id="closeBtn">방 닫기</button></div>`;
+  if (ended) $("againBtn").onclick = playAgain;
+  else { $("nextBtn").onclick = () => startQuestion(state.n + 1); $("endBtn").onclick = endGame; }
+  $("closeBtn").onclick = closeRoom;
+}
+
+if (!configured || !db) app.innerHTML = `<div class="center"><p class="big">🔧</p><h2>설정이 필요해요</h2><p class="sub"><code>ox/firebase-config.js</code>에 Firebase 설정값을 넣어 주세요.</p></div>`;
+else if (host && host.code && host.token && Array.isArray(host.seq)) enter();
+else renderSetup();
+</script>
+</body>
+</html>
