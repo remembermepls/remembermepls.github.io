@@ -12,8 +12,8 @@ window.TOPIC = "emoji-movie-iyayd3admwes";
 // 문제 목록. id는 서로 겹치지 않게 유지하세요(관리자가 보낸 번호로 문제를 찾습니다).
 window.MOVIES = [
   // ── 한국 영화: 천만 관객 25편
-  { id: 1, k10m: true, emoji: "⛵🌊🌀🐢⚔️", title: "명량", genre: "사극·전쟁", year: 2014 },
-  { id: 2, k10m: true, emoji: "👮‍♂️🍗🏪💊👊", title: "극한직업", genre: "코미디·액션", year: 2019 },
+  { id: 1, k10m: true, emoji: "1️⃣2️⃣⛵🌊🌀🐢🔥⚔️", title: "명량", genre: "사극·전쟁", year: 2014 },
+  { id: 2, k10m: true, emoji: "👮‍♂️🍖🍗🏪💊👊", title: "극한직업", genre: "코미디·액션", year: 2019 },
   { id: 3, k10m: true, emoji: "👨‍🚒🔥💀⚖️👩‍🦳", title: "신과함께-죄와 벌", genre: "판타지", year: 2017 },
   { id: 4, k10m: true, emoji: "🚢❄️👦⛏️🏪", title: "국제시장", genre: "드라마", year: 2014 },
   { id: 5, k10m: true, emoji: "👮‍♂️👊🤵💸", title: "베테랑", genre: "액션·범죄", year: 2015 },
@@ -33,7 +33,7 @@ window.MOVIES = [
   { id: 19, k10m: true, emoji: "🏝️🪖🏋️‍♂️🚌💥", title: "실미도", genre: "액션·드라마", year: 2003 },
   { id: 20, k10m: true, emoji: "👮‍♂️👊🇯🇵💊🗡️", title: "범죄도시3", genre: "액션·범죄", year: 2023 },
   { id: 21, k10m: true, emoji: "🧧⛏️⚰️👻🦊", title: "파묘", genre: "오컬트·미스터리", year: 2024 },
-  { id: 22, k10m: true, emoji: "🏠⬇️🪨🍑🌧️", title: "기생충", genre: "블랙코미디·스릴러", year: 2019 },
+  { id: 22, k10m: true, emoji: "🏠⬇️🍜🍑🌧️", title: "기생충", genre: "블랙코미디·스릴러", year: 2019 },
   { id: 23, k10m: true, emoji: "🌉🧪👹👧🏹", title: "괴물", genre: "괴수·드라마", year: 2006 },
   { id: 24, k10m: true, emoji: "👮‍♂️👊💻🎰🇵🇭", title: "범죄도시4", genre: "액션·범죄", year: 2024 },
   { id: 25, k10m: true, emoji: "👦👑⛓️🛖👨‍🌾", title: "왕과 사는 남자", genre: "사극", year: 2026 },
