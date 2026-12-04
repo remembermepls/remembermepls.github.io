@@ -85,6 +85,16 @@
           }
         }
       }
+    },
+    "presence": {
+      "$game": {
+        ".read": true,
+        ".validate": "$game === 'movie' || $game === 'chosung'",
+        "$id": {
+          ".write": true,
+          ".validate": "newData.isNumber()"
+        }
+      }
     }
   }
 }

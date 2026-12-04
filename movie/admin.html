@@ -26,6 +26,9 @@ header h1{margin:0;font:900 20px var(--display);letter-spacing:-.5px}
 header h1 span{color:var(--pink)}
 header h1 em{font:700 12px var(--body);color:var(--muted);font-style:normal;margin-left:8px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;vertical-align:middle}
 .status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.hright{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.people{font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 12px;white-space:nowrap}
+.people.on{border-color:var(--mint);color:var(--mint)}
 .status i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .status.live i{background:var(--mint);box-shadow:0 0 0 4px rgba(8,253,216,.15)}
 .status.offline i{background:var(--pink)}
@@ -87,7 +90,8 @@ header h1 em{font:700 12px var(--body);color:var(--muted);font-style:normal;marg
 <body>
 <header>
   <h1>Emoji<span>Movie</span><em>관리자</em></h1>
-  <div class="status" id="status"><i></i><span>연결 중…</span></div>
+  <div class="hright"><span class="people" id="people" title="지금 참가자 페이지를 열어 둔 사람 수">👥 …</span>
+  <div class="status" id="status"><i></i><span>연결 중…</span></div></div>
 </header>
 
 <div class="wrap">
@@ -326,6 +330,15 @@ subscribe(msg => {
     s === "live" ? "실시간 연결됨" : s === "connecting" ? "연결 중…" : "재연결 중…";
 });
 render();
+</script>
+<script type="module">
+import { watchPresence } from "/presence.js";
+const el = document.getElementById("people");
+watchPresence("movie", (n) => {
+  el.textContent = n == null ? "👥 인원 확인 불가" : `👥 접속 ${n}명`;
+  el.classList.toggle("on", n > 0);
+  el.title = n == null ? "Firebase 규칙을 게시하면 인원이 보여요" : "지금 참가자 페이지를 열어 둔 사람 수";
+});
 </script>
 </body>
 </html>
