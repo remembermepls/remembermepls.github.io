@@ -41,6 +41,12 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 
 .answer{margin-top:24px;min-height:64px}
 .answer b{display:inline-block;font:900 clamp(28px,7vw,44px) var(--body);color:var(--mint);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 .answer small{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.why{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px auto 0;max-width:640px}
+.why-item{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;max-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;opacity:0;animation:whyIn .4s ease forwards}
+.why-item span{font-size:28px;line-height:1.2}
+.why-item small{font-size:12.5px !important;color:var(--fg) !important;line-height:1.35;text-align:center;word-break:keep-all;margin:0 !important}
+@keyframes whyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.why-item{animation:none;opacity:1}}
 .answer small.by{font-size:15px;margin-top:6px}
 </style>
 </head>
@@ -62,6 +68,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 
 
 <script src="movies.js"></script>
 <script src="songs.js"></script>
+<script src="why.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let state = { id: null, revealed: false, hints: 0 };
@@ -105,11 +112,27 @@ function render(animate) {
     } else if (isNew || !shown.revealed) {
       $("answer").innerHTML = "<small>정답</small><b></b>";
       $("answer").querySelector("b").textContent = m.title;
+      // 이모지 해석 (why.js): 이모지마다 무슨 뜻이었는지 보여 준다
+      const parts = whyParts(m);
+      if (parts.length) {
+        const box = document.createElement("div");
+        box.className = "why";
+        parts.forEach(([e, t], k) => {
+          const c = document.createElement("div");
+          c.className = "why-item";
+          c.style.animationDelay = `${0.25 + k * 0.12}s`;
+          c.innerHTML = "<span></span><small></small>";
+          c.firstChild.textContent = e;
+          c.lastChild.textContent = t;
+          box.appendChild(c);
+        });
+        $("answer").appendChild(box);
+      }
       if (m.type === "song") {
         const by = document.createElement("small");
         by.className = "by";
         by.textContent = `${m.artist} · ${m.year}`;
-        $("answer").appendChild(by);
+        $("answer").querySelector("b").after(by);   // 가수·연도는 정답 바로 아래
       }
     }
   }
