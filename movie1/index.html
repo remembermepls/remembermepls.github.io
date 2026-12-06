@@ -69,17 +69,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 
 
 <script src="../movie/movies.js"></script>
 <script src="../movie/songs.js"></script>
-<script src="why.js"></script>
-<script>
-// 문제의 이모지와 해석을 짝지어 [[이모지, 뜻], ...] 로 돌려준다. 개수가 안 맞으면 빈 배열.
-window.whyParts = (m) => {
-  const w = window.WHY && window.WHY[m.title];
-  if (!w || m.type === "song") return [];
-  let es; try { es = [...new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(m.emoji)].map((x) => x.segment); } catch (e) { return []; }
-  const ts = w.split("|");
-  return es.length === ts.length ? es.map((e, k) => [e, ts[k]]) : [];
-};
-</script>
+<script src="../movie/why.js"></script>
 <script>window.TOPIC = "emoji-movie1-test-q8v2kd";   // 시험용 채널: 실제 movie/ 게임과 섞이지 않게</script>
 <script>
 const $ = id => document.getElementById(id);
@@ -144,7 +134,7 @@ function render(animate) {
         const by = document.createElement("small");
         by.className = "by";
         by.textContent = `${m.artist} · ${m.year}`;
-        $("answer").appendChild(by);
+        $("answer").querySelector("b").after(by);   // 가수·연도는 정답 바로 아래
       }
     }
   }
