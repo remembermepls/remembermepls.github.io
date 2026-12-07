@@ -1,5 +1,5 @@
 """Build portfolio.html (A4 print layout) from the site's index.html data."""
-import json, re, sys, html
+import datetime, json, re, sys, html
 
 src, out = sys.argv[1], sys.argv[2]
 s = open(src, encoding="utf-8").read()
@@ -12,6 +12,10 @@ VULNS = arr("VULNS")
 BOUNTY = arr("BOUNTY")
 SKILLS = arr("SKILLS")
 e = html.escape
+
+_t = datetime.date.today()
+_n = (_t.year - 2023) * 12 + (_t.month - 10)
+TENURE = " ".join(x for x in (f"{_n // 12}년" if _n // 12 else "", f"{_n % 12}개월" if _n % 12 else "") if x)
 
 CERTS = [
     ("CISA", "국제공인정보시스템감사사 (ISACA)", "2026.09.10"),
@@ -136,7 +140,7 @@ table{{width:100%;border-collapse:collapse}}
 
 <section class="page">
   <h2><span class="n">03</span>경력</h2>
-  <h3 style="margin-top:4px">안랩 <span class="muted" style="font-weight:400;font-size:9.4pt">컨설팅팀 · 정보보안 컨설턴트</span><span class="when" style="float:right">2023.10 – 현재</span></h3>
+  <h3 style="margin-top:4px">안랩 <span class="muted" style="font-weight:400;font-size:9.4pt">컨설팅팀 · 정보보안 컨설턴트</span><span class="when" style="float:right">2023.10 – 현재({TENURE})</span></h3>
   <h4>수행 업무</h4>{bullets(["웹·모바일·C/S 애플리케이션 대상 모의해킹 및 취약점 분석","IoT 기기, IPTV 셋톱박스, 차량 통신 모듈 등 임베디드 환경 보안 진단","Android 애플리케이션 역공학 및 동적 분석으로 인증정보 저장, 앱 무결성, 디버깅 방어체계 검증","MQTT, WebSocket, WebRTC 등 실시간 통신 프로토콜의 인증·접근통제 취약점 분석","취약점 재현과 영향도 분석을 바탕으로 기술적 대응 방안과 보안 개선 보고서 작성"])}
   <h4>주요 성과</h4>{bullets(["하드코딩된 API 인증정보 분석으로 약 80만 명 규모의 개인정보 노출 가능 위험 식별","차량 통신 모듈의 네트워크 통신 및 명령 처리 구조 분석으로 명령어 삽입 취약점 발견","IPTV 셋톱박스의 DIAL, SNMP, RTSP 프로토콜 분석으로 원격 제어 및 인증 미흡 문제 식별",f"버그바운티로 취약점 20건 제보, KISA KVE {NK}건 등록 (핵더챌린지 17건, 화이트햇투게더 3건)",f"WordPress 플러그인 취약점 {NC}건 CVE 등재 (Patchstack)",f"{AWARD} 대상(국토교통부 장관상) 수상 (SQL Injection, XSS, IDOR 등 약 60건 제보)"])}
   <p style="margin-top:8px"><b style="color:var(--teal)">사용 기술</b>&nbsp; Python, Kali Linux, Android, Burp Suite, Frida</p>

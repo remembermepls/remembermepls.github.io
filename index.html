@@ -516,7 +516,11 @@ const WORK=[
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const LV={"상":90,"중":68};
 $("#bars").innerHTML=SKILLS.map(([n,d,l])=>`<div class="bar"><header><span class="bn">${esc(n)}<small>${esc(d)}</small></span><span>${esc(l)}</span></header><div class="track"><div class="fill" style="width:${LV[l]}%"></div></div></div>`).join("");
-$("#tl").innerHTML=CAREER.map(c=>`<li><div class="when">${esc(c.when)}</div><h3>${esc(c.title)}</h3><div class="org">${esc(c.org)}</div><ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><div class="chips">${c.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div></li>`).join("");
+/* "2023.10 — 현재" → "2023.10 — 현재(3년 2개월)", counted in whole months up to this month */
+const tenure=w=>{const m=w.match(/^(\d{4})\.(\d{2})\s*—\s*현재$/);if(!m)return w;
+ const d=new Date(),n=(d.getFullYear()-+m[1])*12+(d.getMonth()+1-+m[2]);if(n<1)return w;
+ const y=Math.floor(n/12),mo=n%12;return `${w}(${[y?y+"년":"",mo?mo+"개월":""].filter(Boolean).join(" ")})`};
+$("#tl").innerHTML=CAREER.map(c=>`<li><div class="when">${esc(tenure(c.when))}</div><h3>${esc(c.title)}</h3><div class="org">${esc(c.org)}</div><ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><div class="chips">${c.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div></li>`).join("");
 $("#grid").innerHTML=WORK.map(w=>`<article class="card"><div class="yr">${esc(w.yr)}</div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><div class="chips">${w.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div></article>`).join("");
 
 $("#certgrid").innerHTML=CERTS.map(c=>`<article class="card">${c.d?`<div class="yr">${esc(c.d)}</div>`:""}<h3>${esc(c.n)}</h3><p>${esc(c.f)}</p><div class="chips"><span>${esc(c.k)}</span></div></article>`).join("");
