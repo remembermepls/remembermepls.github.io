@@ -297,10 +297,16 @@ function roleCard() {
   const R0 = ROLES[info.role];
   if (!showRole) return `<button class="rolecard" data-act="role"><span class="hid">🔒 눌러서 <b>내 직업</b> 보기</span></button>`;
   let extra = "";
-  if (info.role === "mafia") extra += `<div>동료 마피아: ${info.mates?.length ? info.mates.map((p) => `${N(p)}${alive(p) ? "" : " 💀"}`).join(", ") : "없음 (혼자예요)"}</div>`;
+  const mates = Object.entries(info.mates || {});
+  if (R0.team === "mafia") extra += `<div>마피아 팀: ${mates.length ? mates.map(([p, r]) => `${N(p)} ${roleBadge(r)}${alive(p) ? "" : " 💀"}`).join(" ") : "없음 (혼자예요)"}</div>`;
   if (info.role === "police") extra += (info.checks || []).length
     ? info.checks.map((c) => `<div>${c.d}번째 밤: ${N(c.t)} → ${c.m ? `<span style="color:var(--blood);font-weight:700">🔪 마피아예요!</span>` : "마피아가 아니에요"}</div>`).join("")
     : `<div>아직 조사한 사람이 없어요.</div>`;
+  if (info.role === "spy" || info.role === "medium") extra += (info.checks || []).length
+    ? info.checks.map((c) => `<div>${c.d}번째 밤: ${N(c.t)} → ${roleBadge(c.r)}</div>`).join("")
+    : `<div>아직 알아낸 사람이 없어요.</div>`;
+  if (info.role === "reporter") extra += `<div>${info.used ? "취재를 이미 했어요." : "<b>아직 취재하지 않았어요</b> (게임 중 한 번)"}</div>`;
+  if (info.role === "lover") extra += `<div>내 연인: ${info.partner ? `${N(info.partner)}${alive(info.partner) ? "" : " 💀"}` : "없음"}</div>`;
   if (info.role === "soldier") extra += `<div>방패: ${info.shield ? "<b>남아 있어요</b> (공격을 한 번 버틸 수 있어요)" : "이미 썼어요"}</div>`;
   return `<button class="rolecard open r-${info.role}" data-act="role">
     <div class="em">${R0.e}</div><h3>${R0.name}</h3><p>${R0.desc}</p>
@@ -309,10 +315,10 @@ function roleCard() {
 }
 
 // 사람 고르기 버튼들
-function pickGrid(targets, cls = "", marks = {}) {
+function pickGrid(targets, cls = "", marks = {}, skipLabel = "🙅 기권") {
   const mine = myPick();
   return `<div class="pick ${cls}">${targets.map((t) => `<button data-act="pick" data-t="${esc(t)}" class="${t === mine ? "sel" : ""} ${t === SKIP ? "skip" : ""}" ${pending ? "disabled" : ""}>
-    ${t === SKIP ? "🙅 기권" : nameOf(t)}${marks[t] ? `<span class="mk">${marks[t]}</span>` : ""}</button>`).join("")}</div>`;
+    ${t === SKIP ? skipLabel : nameOf(t)}${marks[t] ? `<span class="mk">${marks[t]}</span>` : ""}</button>`).join("")}</div>`;
 }
 const progress = (G) => (G.need ? `<p class="hint">${G.cnt || 0} / ${G.need}명 선택 완료</p>` : "");
 
@@ -322,20 +328,23 @@ function phaseHTML(S, dead) {
   if (S === "night") {
     if (dead) return `<p class="hint">밤이 지나가길 기다리는 중…</p>`;
     if (!info) return "";
-    if (role === "mafia") {
+    const use = info.use, others = al.filter((p) => p !== me.key), mateIds = Object.keys(info.mates || {});
+    const checkMarks = () => Object.fromEntries((info.checks || []).map((c) => [c.t, c.r ? `${ROLES[c.r].e} ${ROLES[c.r].name}` : c.m ? "🔪 마피아" : "✓ 마피아 아님"]));
+    if (use === "kill") {
       const marks = {};
       for (const [q, t] of Object.entries(info.mp || {})) marks[t] = (marks[t] ? marks[t] + ", " : "🔪 ") + nameOf(q);
       const agree = Object.values(info.mp || {}).every((t) => t === mine);
-      return `<p class="hint"><b>🔪 제거할 사람</b>을 고르세요.${info.mates?.some(alive) ? ` 동료와 <b>같은 사람</b>을 골라야 밤이 빨리 끝나요.${mine && !agree ? ` <span style="color:var(--pink)">지금 의견이 갈렸어요!</span>` : ""}` : ""}</p>
-        ${pickGrid(al.filter((p) => !info.mates?.includes(p) && p !== me.key), "kill", marks)}${progress(G)}`;
+      const killers = mateIds.filter((q) => info.mates[q] === "mafia" && alive(q));
+      return `<p class="hint"><b>🔪 제거할 사람</b>을 고르세요.${killers.length ? ` 동료 마피아와 <b>같은 사람</b>을 골라야 밤이 빨리 끝나요.${mine && !agree ? ` <span style="color:var(--pink)">지금 의견이 갈렸어요!</span>` : ""}` : ""}</p>
+        ${pickGrid(others.filter((p) => !mateIds.includes(p)), "kill", marks)}${progress(G)}`;
     }
-    if (role === "police") {
-      const marks = {};
-      for (const c of info.checks || []) marks[c.t] = c.m ? "🔪 마피아" : "✓ 마피아 아님";
-      return `<p class="hint"><b>🚓 조사할 사람</b>을 고르세요. 결과는 아침에 내 직업 카드에 나와요.</p>${pickGrid(al.filter((p) => p !== me.key), "", marks)}${progress(G)}`;
-    }
-    if (role === "doctor") return `<p class="hint"><b>💉 지킬 사람</b>을 고르세요. 나 자신도 고를 수 있어요.</p>${pickGrid(al)}${progress(G)}`;
-    return `<p class="hint">${ROLES[role].name}은(는) 밤에 쓰는 능력이 없어요. 다른 사람이 눈치채지 못하게 <b>아무나 한 명</b> 골라 주세요. (결과에 영향 없음)</p>${pickGrid(al.filter((p) => p !== me.key))}${progress(G)}`;
+    if (use === "spy") return `<p class="hint"><b>🕵️ 직업을 알아낼 사람</b>을 고르세요. 결과는 아침에 내 직업 카드에 나와요.</p>${pickGrid(others.filter((p) => !mateIds.includes(p)), "", checkMarks())}${progress(G)}`;
+    if (use === "check") return `<p class="hint"><b>🚓 조사할 사람</b>을 고르세요. 결과는 아침에 내 직업 카드에 나와요.</p>${pickGrid(others, "", checkMarks())}${progress(G)}`;
+    if (use === "save") return `<p class="hint"><b>💉 지킬 사람</b>을 고르세요. 나 자신도 고를 수 있어요.</p>${pickGrid(al)}${progress(G)}`;
+    if (use === "report") return `<p class="hint"><b>📰 취재할 사람</b>을 고르세요. 다음 날 아침 그 사람의 직업이 모두에게 공개돼요. <b>게임 중 한 번</b>만 쓸 수 있으니 아끼려면 쉬어도 돼요.</p>${pickGrid([...others, SKIP], "", {}, "💤 이번 밤은 쉬기")}${progress(G)}`;
+    if (use === "medium") return `<p class="hint"><b>👻 직업을 알아볼 죽은 사람</b>을 고르세요. 결과는 아침에 내 직업 카드에 나와요.</p>${pickGrid(seats().filter((p) => !alive(p)), "", checkMarks())}${progress(G)}`;
+    const why = role === "reporter" ? "취재는 이미 했어요." : role === "medium" ? "아직 죽은 사람이 없어서 쓸 능력이 없어요." : "밤에 쓰는 능력이 없는 직업이에요.";
+    return `<p class="hint">${why} 다른 사람이 눈치채지 못하게 <b>아무나 한 명</b> 골라 주세요. (결과에 영향 없음)</p>${pickGrid(others)}${progress(G)}`;
   }
   if (S === "day") {
     return `<div class="news">${(G.news || []).map((e) => `<div>${newsText(e, N)}</div>`).join("")}<small>토론이 끝나면 투표를 해요.</small></div>`;
@@ -357,7 +366,7 @@ function phaseHTML(S, dead) {
   }
   if (S === "dusk") {
     const r = G.executed ? G.revealed?.[G.executed] : null;
-    return `<div class="news"><div>${G.executed ? `⚖️ ${N(G.executed)}님이 처형됐어요.${r ? ` ${roleBadge(r)}` : ""}` : G.accused ? `🙏 ${N(G.accused)}님이 살아남았어요.` : "🗳️ 아무도 처형되지 않았어요."}</div>
+    return `<div class="news"><div>${G.executed ? `⚖️ ${N(G.executed)}님이 처형됐어요.${r ? ` ${roleBadge(r)}` : ""}` : G.immune ? `🎩 ${N(G.immune)}님은 정치인이라 처형되지 않아요! ${roleBadge("politician")}` : G.accused ? `🙏 ${N(G.accused)}님이 살아남았어요.` : "🗳️ 아무도 처형되지 않았어요."}</div>
       ${G.judge ? `<small>찬성 ${G.judge.y} · 반대 ${G.judge.n}</small>` : G.tally ? `<small>투표: ${tallyText(G.tally, N)}</small>` : ""}</div>`;
   }
   if (S === "end") {

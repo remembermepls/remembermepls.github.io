@@ -6,7 +6,8 @@ body.is-night header{border-color:#262839}
 
 /* 직업 표시 */
 .role{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:700;white-space:nowrap;border:1px solid currentColor;border-radius:999px;padding:0 8px;line-height:1.6}
-.role-mafia{color:var(--blood)} .role-police{color:#6fa4ff} .role-doctor{color:var(--mint)} .role-soldier{color:var(--gold)} .role-citizen{color:#c9c9d2}
+.role-mafia{color:var(--blood)} .role-spy{color:#ff7a59} .role-police{color:#6fa4ff} .role-doctor{color:var(--mint)} .role-soldier{color:var(--gold)}
+.role-medium{color:#c39bff} .role-politician{color:#f0b37e} .role-reporter{color:#9ad1ff} .role-lover{color:#ff8fc0} .role-citizen{color:#c9c9d2}
 
 /* 위쪽 안내 */
 .banner{text-align:center;font-weight:900;font-size:19px;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line)}
@@ -29,6 +30,11 @@ body.is-night header{border-color:#262839}
 .rolecard.open.r-police{border-color:#6fa4ff}
 .rolecard.open.r-doctor{border-color:var(--mint)}
 .rolecard.open.r-soldier{border-color:var(--gold)}
+.rolecard.open.r-spy{border-color:#ff7a59;background:linear-gradient(180deg,rgba(255,122,89,.14),var(--panel))}
+.rolecard.open.r-medium{border-color:#c39bff}
+.rolecard.open.r-politician{border-color:#f0b37e}
+.rolecard.open.r-reporter{border-color:#9ad1ff}
+.rolecard.open.r-lover{border-color:#ff8fc0}
 .rolecard .em{font-size:46px;line-height:1.1}
 .rolecard h3{margin:2px 0 4px;font:900 24px var(--body)}
 .rolecard p{margin:0;color:var(--muted);font-size:14px}
