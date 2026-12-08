@@ -1,0 +1,89 @@
+/* ../ox/style.css 위에 덧씌우는 마피아 게임 전용 스타일 */
+:root{--gold:#ffc94d;--blood:#e0303f;--moon:#9fb6ff;--night:#12131c}
+body{transition:background .8s}
+body.is-night{background:var(--night)}
+body.is-night header{border-color:#262839}
+
+/* 직업 표시 */
+.role{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:700;white-space:nowrap;border:1px solid currentColor;border-radius:999px;padding:0 8px;line-height:1.6}
+.role-mafia{color:var(--blood)} .role-police{color:#6fa4ff} .role-doctor{color:var(--mint)} .role-soldier{color:var(--gold)} .role-citizen{color:#c9c9d2}
+
+/* 위쪽 안내 */
+.banner{text-align:center;font-weight:900;font-size:19px;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line)}
+.banner small{display:block;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:2px}
+.banner.night{background:#1b1d2c;border-color:#2e3150;color:var(--moon)}
+.banner.act{background:rgba(8,253,216,.1);border-color:var(--mint);color:var(--mint)}
+.banner.dead{background:rgba(224,48,63,.1);border-color:var(--blood);color:var(--blood)}
+.banner.win-mafia{background:rgba(224,48,63,.14);border-color:var(--blood);color:var(--blood);font-size:24px}
+.banner.win-citizen{background:rgba(8,253,216,.12);border-color:var(--mint);color:var(--mint);font-size:24px}
+.tbar{height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;margin-top:8px}
+.tbar i{display:block;height:100%;width:100%;background:currentColor;transition:width .2s linear}
+.tbar.low i{background:var(--pink)}
+
+/* 내 직업 카드: 눌러서 보이기 · 숨기기 */
+.rolecard{width:100%;display:block;text-align:center;background:var(--panel);border:1px dashed var(--line);border-radius:18px;padding:14px;margin-bottom:12px;cursor:pointer;color:inherit;font:inherit}
+.rolecard .hid{color:var(--muted);font-size:15px}
+.rolecard .hid b{color:var(--fg)}
+.rolecard.open{border-style:solid}
+.rolecard.open.r-mafia{border-color:var(--blood);background:linear-gradient(180deg,rgba(224,48,63,.16),var(--panel))}
+.rolecard.open.r-police{border-color:#6fa4ff}
+.rolecard.open.r-doctor{border-color:var(--mint)}
+.rolecard.open.r-soldier{border-color:var(--gold)}
+.rolecard .em{font-size:46px;line-height:1.1}
+.rolecard h3{margin:2px 0 4px;font:900 24px var(--body)}
+.rolecard p{margin:0;color:var(--muted);font-size:14px}
+.rolecard .extra{margin-top:10px;font-size:14px;display:grid;gap:4px}
+.rolecard .extra b{color:var(--fg)}
+.rolecard .tap{margin-top:8px;font-size:12px;color:var(--muted)}
+
+/* 사람 고르기 */
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.pick button{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px 10px;font-weight:700;font-size:16px;cursor:pointer;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:border-color .15s,background .15s,transform .1s}
+.pick button:active:not(:disabled){transform:scale(.97)}
+.pick button:disabled{opacity:.35;cursor:default}
+.pick button.sel{border-color:var(--mint);background:rgba(8,253,216,.13)}
+.pick.kill button.sel{border-color:var(--blood);background:rgba(224,48,63,.16)}
+.pick button .mk{display:block;font-size:12px;font-weight:400;color:var(--blood);margin-top:2px;white-space:normal}
+.pick button.skip{color:var(--muted)}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.yn button{border-radius:18px;border:2px solid var(--line);background:var(--panel);font:900 26px var(--body);padding:22px 8px;cursor:pointer;color:var(--fg)}
+.yn .y.sel{border-color:var(--blood);background:rgba(224,48,63,.16);color:var(--blood)}
+.yn .n.sel{border-color:var(--mint);background:rgba(8,253,216,.13);color:var(--mint)}
+.hint{text-align:center;color:var(--muted);font-size:14px;margin:0 0 12px}
+.hint b{color:var(--fg)}
+
+/* 사람 목록 */
+.people{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.who{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;max-width:100%}
+.who .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9em}
+.who.mine{border-color:var(--mint)}
+.who.dead{opacity:.5}
+.who.dead .nm{text-decoration:line-through}
+.who.done .nm::after{content:" ✓";color:var(--mint)}
+.who.acc{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+
+.news{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;font-size:16px;display:grid;gap:6px;text-align:center}
+.news b{color:var(--fg)}
+.news small{color:var(--muted);font-size:13px}
+
+.log{list-style:none;margin:12px 0 0;padding:0;font-size:13.5px;color:var(--muted);display:grid;gap:2px}
+.log li b{color:var(--fg);font-weight:700}
+.log li:first-child{color:var(--fg)}
+
+.rules{margin:0;padding-left:1.2em;text-align:left;color:var(--muted);font-size:14px;display:grid;gap:6px}
+.rules b{color:var(--fg)}
+details.help{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0 24px}
+details.help summary{cursor:pointer;font-weight:700;font-size:14px}
+details.help[open] summary{margin-bottom:8px}
+
+.reveal{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.reveal li{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.reveal li.mine{border-color:var(--mint)}
+.reveal li.dead .nm{text-decoration:line-through;opacity:.6}
+.reveal .nm{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:#000c;color:#fff;border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-size:14px;max-width:calc(100% - 32px);text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.toast.bad{border-color:var(--pink)}
+
+@media (prefers-reduced-motion:reduce){body{transition:none}}
