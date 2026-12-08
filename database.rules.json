@@ -132,6 +132,45 @@
         }
       }
     },
+    "rank": {
+      "game": {
+        ".read": true,
+        ".write": true
+      },
+      "beat": {
+        ".read": true,
+        ".write": true
+      },
+      "players": {
+        ".read": true,
+        ".write": "!newData.exists()",
+        "$pid": {
+          ".write": "data.exists() || root.child('rank/game/locked').val() !== true",
+          ".validate": "newData.hasChildren(['name', 'token', 'pub']) && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('pub').isString() && newData.child('pub').val().length <= 600"
+        }
+      },
+      "hands": {
+        ".write": "!newData.exists()",
+        "$pid": {
+          ".read": true,
+          ".write": true
+        }
+      },
+      "moves": {
+        ".read": true,
+        ".write": "!newData.exists()",
+        "$pid": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['id', 'k', 'r']) && newData.child('k').isString() && (!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().length <= 40))"
+        }
+      },
+      "secret": {
+        "$key": {
+          ".read": true,
+          ".write": true
+        }
+      }
+    },
     "presence": {
       "$game": {
         ".read": true,
