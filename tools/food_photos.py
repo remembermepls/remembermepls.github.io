@@ -18,6 +18,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -171,37 +172,51 @@ def rows():
     return out
 
 
-def api(params):
-    params = {**params, "format": "json", "formatversion": "2"}
-    url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(params)
-    for i in range(4):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=30) as r:
-                return json.load(r)
-        except Exception as e:  # 잠깐 쉬었다가 다시
-            if i == 3:
-                raise
-            print("  다시 시도:", e)
-            time.sleep(2 * (i + 1))
+CACHE = {}
+CACHE_FILE = Path(__import__("os").environ.get("FOOD_CACHE", "")) if __import__("os").environ.get("FOOD_CACHE") else None
+if CACHE_FILE and CACHE_FILE.exists():
+    CACHE = json.loads(CACHE_FILE.read_text())
 
 
-def get(url):
-    for i in range(4):
+def fetch(url, timeout):
+    """요청이 너무 많다고(429) 하면 서버가 알려 준 시간만큼 기다렸다가 다시"""
+    for i in range(12):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=timeout) as r:
                 return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or i == 11:
+                raise
+            wait = int(e.headers.get("Retry-After") or 0) or 5 * (i + 1)
+            print(f"  {e.code}, {wait + 1}초 기다림")
+            time.sleep(wait + 1)
         except Exception as e:
-            if i == 3:
+            if i == 11:
                 raise
             print("  다시 시도:", e)
             time.sleep(3 * (i + 1))
 
 
+def api(params):
+    params = {**params, "format": "json", "formatversion": "2"}
+    url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(params)
+    if url not in CACHE:
+        CACHE[url] = json.loads(fetch(url, 30))
+        if CACHE_FILE:
+            CACHE_FILE.write_text(json.dumps(CACHE))
+        time.sleep(1)
+    return CACHE[url]
+
+
+def get(url):
+    return fetch(url, 60)
+
+
 def lead_images(titles):
     """문서 제목 → 대표 사진 파일 이름 (자유 라이선스만)"""
     found = {}
-    for k in range(0, len(titles), 40):
-        part = titles[k:k + 40]
+    for k in range(0, len(titles), 20):
+        part = titles[k:k + 20]
         d = api({"action": "query", "prop": "pageimages", "piprop": "name", "pilicense": "free",
                  "redirects": 1, "titles": "|".join(part)})
         q = d.get("query", {})
@@ -223,8 +238,8 @@ def clean(s):
 
 def file_info(files):
     info = {}
-    for k in range(0, len(files), 40):
-        part = files[k:k + 40]
+    for k in range(0, len(files), 20):
+        part = files[k:k + 20]
         d = api({"action": "query", "prop": "imageinfo", "iiprop": "url|extmetadata|mime",
                  "iiurlwidth": str(SIZE * 2), "titles": "|".join(part)})
         q = d.get("query", {})
@@ -278,7 +293,7 @@ def main():
             sq = square(get(fi["thumb"]), SIZE)
             sq.save(big, "JPEG", quality=80, optimize=True, progressive=True)
             sq.resize((THUMB, THUMB), Image.LANCZOS).save(small, "JPEG", quality=78, optimize=True)
-            time.sleep(0.3)
+            time.sleep(1)
         data.append({"id": fid, "n": it["n"], "a": it["a"], "c": it["c"],
                      "by": fi["author"][:120], "lic": fi["license"], "url": fi["page"]})
 
