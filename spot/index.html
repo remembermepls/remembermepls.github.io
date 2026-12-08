@@ -59,7 +59,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 <script type="module">
 import { db, configured, serverNow, cleanName, randomId, esc, store, SETUP_HTML } from "../ox/common.js";
 import { ref, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { coverage, isJpeg, NEED, TAP_K, MAX_K, MIN_K, SWAP_MS } from "./spot.js";
+import { hits, partsOf, baseR, isJpeg, TAP_K, MAX_K, MIN_K, SWAP_MS } from "./spot.js";
 
 const $ = (id) => document.getElementById(id);
 const LOCAL = new URLSearchParams(location.search).has("local");   // 관리자 기기에서 혼자 해보기
@@ -104,8 +104,13 @@ async function loadImgs(rk, getter) {
 
 function validGame(g) {
   if (!g || typeof g.rk !== "string" || !(g.w > 0) || !(g.h > 0) || !Array.isArray(g.spots)) return null;
-  const spots = g.spots.filter((s) => s && s.x >= 0 && s.y >= 0 && s.r > 0).map((s) => ({ x: +s.x, y: +s.y, r: +s.r }));
-  return spots.length ? { rk: g.rk, status: g.status, startAt: +g.startAt || 0, showUntil: +g.showUntil || 0, endAt: +g.endAt || 0, w: +g.w, h: +g.h, spots } : null;
+  const ok = (s) => s && s.x >= 0 && s.y >= 0 && s.r > 0;
+  const circ = (s) => ({ x: +s.x, y: +s.y, r: +s.r });
+  const spots = g.spots.filter(ok).map((s) => {
+    const parts = Array.isArray(s.parts) ? s.parts.filter(ok).slice(0, 40).map(circ) : [];
+    return parts.length ? { ...circ(s), parts } : circ(s);
+  });
+  return spots.length ? { rk: g.rk, status: g.status, startAt: +g.startAt || 0, showUntil: +g.showUntil || 0, endAt: +g.endAt || 0, w: +g.w, h: +g.h, spots, base: baseR(spots) } : null;
 }
 
 // ── 지금 어떤 단계인지
@@ -136,8 +141,8 @@ function drawMarks(ph) {
   $("svg").querySelectorAll(".ok,.left").forEach((n) => n.remove());
   if (!G || ph === "ready" || ph === "show" || ph === "swap") return;
   G.spots.forEach((s, i) => {
-    if (found.has(i)) ring(s, "ok", 3);
-    else if (ph === "reveal") ring(s, "left", 3);
+    const cls = found.has(i) ? "ok" : ph === "reveal" ? "left" : null;
+    if (cls) partsOf(s).forEach((p) => ring(p, cls + " s" + i, 3));
   });
 }
 
@@ -232,7 +237,7 @@ const pt = (e) => {
 };
 const setC = (el, c) => { el.setAttribute("cx", c.x); el.setAttribute("cy", c.y); el.setAttribute("r", c.r); };
 function circleOf(a, b) {
-  const m = G.spots.reduce((t, s) => t + s.r, 0) / G.spots.length;   // 동그라미 크기는 바뀐 곳 크기에 맞춘다
+  const m = G.base;              // 동그라미 크기는 바뀐 곳 크기에 맞춘다
   if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < 10) return { x: a.x, y: a.y, r: m * TAP_K };   // 톡 누름
   const r = Math.max(m * MIN_K, Math.min(m * MAX_K, Math.hypot(a.x - b.x, a.y - b.y) / 2));
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r };
@@ -259,16 +264,16 @@ $("svg").addEventListener("pointerup", (e) => {
 $("svg").addEventListener("pointercancel", () => { drag?.el.remove(); drag = null; });
 
 function judge(c, el) {
-  const hits = [], old = [];
-  G.spots.forEach((s, i) => { if (coverage(s, c) >= NEED) (found.has(i) ? old : hits).push(i); });
-  if (hits.length) {
+  const got = [], old = [];
+  G.spots.forEach((s, i) => { if (hits(s, c, G.base * TAP_K)) (found.has(i) ? old : got).push(i); });
+  if (got.length) {
     el.remove();
-    hits.forEach((i) => found.add(i));
+    got.forEach((i) => found.add(i));
     if (found.size >= G.spots.length) doneMs = Math.max(0, serverNow() - G.showUntil - SWAP_MS);
     report();
     lastPhase = null;          // 표시를 다시 그린다
     render();
-    hits.forEach((i) => $("svg").querySelectorAll(".ok")[[...found].sort((x, y) => x - y).indexOf(i)]?.classList.add("pop"));
+    got.forEach((i) => $("svg").querySelectorAll(".s" + i).forEach((n) => n.classList.add("pop")));
   } else if (old.length) {
     el.remove();               // 이미 찾은 곳은 실수로 치지 않는다
   } else {

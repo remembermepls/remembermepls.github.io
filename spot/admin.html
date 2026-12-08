@@ -35,7 +35,27 @@ main{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 56px;display:gr
 .pv figure{margin:0}
 .pv figcaption{font-size:13px;color:var(--muted);margin-bottom:6px}
 .pv .stage{max-width:none}
-.pv svg{pointer-events:none}
+.pv svg{cursor:crosshair}
+.pv.ro svg{cursor:default;pointer-events:none}
+.pv .stage .sel{stroke:var(--mint)}
+.pv .stage .warn{stroke:var(--pink)}
+.help{color:var(--muted);font-size:14px;margin:-4px 0 12px}
+.help b{color:var(--fg)}
+.list{display:grid;gap:6px;margin-top:12px}
+.it{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px;cursor:pointer}
+.it.sel{border-color:var(--mint)}
+.it .no{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#111;font-weight:900}
+.it.sel .no{background:var(--mint)}
+.it select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.it label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.it input[type=range]{width:110px;accent-color:var(--mint)}
+.it .ib{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer}
+.it .ib:hover{border-color:var(--mint);color:var(--mint)}
+.it .ib.del:hover{border-color:var(--pink);color:var(--pink)}
+.it .w{color:var(--pink);font-size:13px}
+.it .sp{flex:1}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:14px;color:var(--muted)}
+.tools select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 @media (max-width:640px){.pv{grid-template-columns:1fr}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .row .sp{flex:1}
@@ -72,7 +92,7 @@ tr.done td{color:var(--mint)}
     <div class="examples" id="examples"></div>
     <div class="opts">
       <label>난이도 <select id="level"><option value="easy">쉬움<option value="normal" selected>보통<option value="hard">어려움</select></label>
-      <label>바뀌는 곳 <select id="n"><option>3<option>4<option selected>5<option>6<option>7</select></label>
+      <label>자동으로 정할 곳 <select id="n"><option>3<option>4<option selected>5<option>6<option>7</select></label>
       <label>원본 공개 <select id="showSec"><option value="10">10초<option value="15">15초<option value="20" selected>20초<option value="30">30초<option value="45">45초<option value="60">60초</select></label>
       <label>찾는 시간 <select id="limit"><option value="0" selected>제한 없음<option value="30">30초<option value="60">60초<option value="90">90초<option value="120">2분<option value="180">3분</select></label>
     </div>
@@ -80,15 +100,21 @@ tr.done td{color:var(--mint)}
   </section>
 
   <section class="box hidden" id="pvBox">
-    <h2>② 미리보기 <small>참가자에게는 표시가 보이지 않아요</small></h2>
-    <div class="pv">
+    <h2>② 바꿀 곳 정하기 <small>참가자에게는 표시가 보이지 않아요</small></h2>
+    <p class="help" id="help"></p>
+    <div class="pv" id="pv">
       <figure><figcaption>원본</figcaption><div class="stage" id="st0"><img id="p0" alt="원본"><svg id="s0"></svg></div></figure>
       <figure><figcaption>바뀐 그림</figcaption><div class="stage" id="st1"><img id="p1" alt="바뀐 그림"><svg id="s1"></svg></div></figure>
     </div>
+    <div class="tools" id="tools">
+      <label>누르면 <select id="tool"></select></label>
+      <label class="chk"><input type="checkbox" id="marks" checked> 바뀐 그림에도 표시</label>
+    </div>
+    <div class="list" id="list"></div>
     <p class="fx" id="fx"></p>
     <div class="row">
-      <button class="btn ghost sm" id="reroll">🎲 다른 곳으로 다시 바꾸기</button>
-      <label class="chk"><input type="checkbox" id="marks" checked> 바뀐 곳 표시</label>
+      <button class="btn ghost sm" id="reroll">🎲 자동으로 다시 정하기</button>
+      <button class="btn ghost sm" id="wipe">모두 지우기</button>
       <span class="sp"></span>
       <button class="btn ghost sm" id="solo">이 화면에서 해보기</button>
     </div>
@@ -116,12 +142,14 @@ tr.done td{color:var(--mint)}
 <script type="module">
 import { db, configured, serverNow, randomId, esc } from "../ox/common.js";
 import { ref, onValue, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { loadImage, makeRound, isJpeg, FX_NAME, SWAP_MS } from "./spot.js";
+import { loadImage, makeEditor, isJpeg, LOCAL_FX, KINDS, FX_NAME, TOL, ADD_ERR, SWAP_MS } from "./spot.js";
 
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 let src = null;        // 고른 그림 (줄인 캔버스)
-let round = null;      // 지금 미리보기에 있는 판 { w, h, spots, orig, mod }
+let ed = null;         // 바꿀 곳 편집기 (spot.js makeEditor)
+let round = null;      // 지금 미리보기에 있는 판 { w, h, spots, orig, mod }. 편집할 때마다 새로 만든다
+let sel = -1;          // 고른 바꿀 곳 번호
 let game = null;       // 참가자에게 나가 있는 판 (spot/game)
 let players = {};
 let busy = false;
@@ -135,16 +163,25 @@ async function pick(file) {
   $("fileErr").textContent = "";
   try {
     src = await loadImage(file);
-    reroll();
+    ed = makeEditor(src, $("level").value);
+    ed.auto(+$("n").value);
+    if (!ed.list.length) $("fileErr").textContent = "이 그림에서는 자동으로 바꿀 곳을 찾지 못했어요. 그림을 눌러 직접 정해 주세요.";
+    sel = -1;
+    refresh();
   } catch (e) {
     $("fileErr").textContent = e.message === "small" ? "그림이 너무 작아요. 짧은 변이 200픽셀보다 큰 그림을 골라 주세요." : "이 파일은 그림으로 열 수 없어요.";
   }
 }
 function reroll() {
-  if (!src) return;
-  round = makeRound(src, +$("n").value, $("level").value);
-  showRound();
-  buttons();
+  if (!ed) return;
+  ed.clear(); ed.auto(+$("n").value); sel = -1;
+  refresh();
+}
+// 난이도를 바꾸면 자리는 그대로 두고 바뀌는 정도만 다시 칠한다
+function relevel() {
+  if (!ed) return;
+  ed.setLevel($("level").value);
+  refresh();
 }
 $("file").addEventListener("change", (e) => { selEx(null); pick(e.target.files[0]); e.target.value = ""; });
 
@@ -165,48 +202,201 @@ $("examples").addEventListener("click", async (e) => {
     await pick(await r.blob());
   } catch (err) { $("fileErr").textContent = "예시 그림을 불러오지 못했어요."; }
 });
-$("n").addEventListener("change", reroll);
-$("level").addEventListener("change", reroll);
+$("level").addEventListener("change", relevel);
 $("reroll").addEventListener("click", reroll);
-$("marks").addEventListener("change", showRound);
+$("wipe").addEventListener("click", () => { if (ed) { ed.clear(); sel = -1; refresh(); } });
+$("marks").addEventListener("change", marks);
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => { selEx(null); pick(e.dataTransfer.files[0]); });
 
-function showRound() {
+const HELP = {
+  paint: "물체를 <b>누르면</b> 그 물체 전체의 색이 바뀌어요. 예: 지붕 하나, 꽃 한 송이",
+  paintAll: "물체를 <b>누르면</b> 그림 전체에서 같은 색인 것들이 모두 다른 색으로 바뀌어요. 예: 빨간 꽃 전부",
+  move: "물체를 <b>누른 채 놓을 곳까지 끌어요</b>. 그냥 누르면 알아서 옮겨요. 빈자리는 주변 색으로 메워요.",
+  dup: "물체를 <b>누른 채 놓을 곳까지 끌면</b> 그 자리에 하나 더 생겨요. 그냥 누르면 알아서 놓아요.",
+  erase: "물체를 <b>누르면</b> 그 물체가 사라지고 주변 색으로 메워져요.",
+  local: "그림을 <b>누르면</b> 그 자리 동그라미 안만 바뀌어요. <b>누른 채 끌면</b> 크기를 정해요.",
+};
+const localOptions = (v, auto) => [["auto", auto || "자동"], ...LOCAL_FX.map((f) => [f, FX_NAME[f]])]
+  .map(([k, t]) => `<option value="${k}"${k === v ? " selected" : ""}>${t}</option>`).join("");
+$("tool").innerHTML =
+  `<optgroup label="물체 전체">${KINDS.map((k) => `<option value="${k}">${FX_NAME[k]}</option>`).join("")}</optgroup>` +
+  `<optgroup label="동그라미 안만">${LOCAL_FX.map((f) => `<option value="local:${f}">${FX_NAME[f]}</option>`).join("")}<option value="local:auto">자동</option></optgroup>`;
+const tool = () => { const [k, f] = $("tool").value.split(":"); return { kind: k, want: f }; };
+const helpText = () => { if (ed) $("help").innerHTML = "지금 고른 방식: " + HELP[tool().kind] + " 바뀐 곳을 누르면 골라져요."; };
+$("tool").addEventListener("change", helpText);
+
+// 편집한 뒤: 바뀐 그림을 다시 만들고 화면 전체를 고친다
+function refresh() {
+  if (ed) round = ed.round();
+  if (sel >= (round?.spots.length || 0)) sel = -1;
   $("pvBox").classList.toggle("hidden", !round);
-  if (!round) return;
+  if (!round) return buttons();
   $("p0").src = round.orig; $("p1").src = round.mod;
+  $("pv").classList.toggle("ro", !ed);
+  ["tools", "reroll", "wipe"].forEach((id) => $(id).classList.toggle("hidden", !ed));
+  if (ed) helpText(); else $("help").textContent = "지금 진행 중인 그림이에요. 바꿀 곳을 고치려면 그림을 다시 골라 주세요.";
+  list();
+  marks();
+  const weak = ed ? ed.list.filter((c) => c.weak).length : 0;
+  $("fx").textContent = !round.spots.length ? "바꿀 곳이 없어요. 그림을 눌러 추가하거나 자동으로 정해 주세요."
+    : weak ? `빨간 동그라미 ${weak}곳은 고른 방식으로는 티가 잘 안 나요. 다른 방식을 골라 보세요.` : "";
+  buttons();
+}
+
+// 바뀐 곳 목록
+function list() {
+  if (!ed) { $("list").innerHTML = ""; return; }
+  $("list").innerHTML = ed.list.map((c, i) => `
+    <div class="it${i === sel ? " sel" : ""}" data-i="${i}">
+      <span class="no">${i + 1}</span>
+      ${c.kind === "local"
+        ? `<label>동그라미 안 <select data-k="want">${localOptions(c.want, c.want === "auto" ? `자동 (${FX_NAME[c.fx]})` : "")}</select></label>
+           <label>크기 <input type="range" data-k="r" min="${ed.rMin}" max="${ed.rMax}" value="${c.r}"></label>`
+        : `<b>${FX_NAME[c.kind]}</b>${c.kind === "paintAll" ? ` <span style="color:var(--muted)">${c.parts.length}곳</span>` : ""}
+           <label>범위 <input type="range" data-k="tol" min="${TOL[0]}" max="${TOL[2]}" value="${c.tol}"></label>`}
+      ${c.weak ? `<span class="w">티가 잘 안 나요</span>` : ""}
+      <span class="sp"></span>
+      <button type="button" class="ib" data-k="redo" title="같은 방식으로 다르게 바꾸기">🎲 다르게</button>
+      <button type="button" class="ib del" data-k="del" title="이 곳 지우기">✕</button>
+    </div>`).join("");
+}
+const rowOf = (e) => +e.target.closest("[data-i]")?.dataset.i;
+const say = (err) => { $("fileErr").textContent = err ? ADD_ERR[err] || "바꿀 수 없어요." : ""; };
+$("list").addEventListener("click", (e) => {
+  const i = rowOf(e);
+  if (isNaN(i)) return;
+  const k = e.target.dataset.k;
+  if (k === "del") { ed.remove(i); sel = -1; return refresh(); }
+  if (k === "redo") { ed.redo(i); sel = i; return refresh(); }
+  if (sel !== i && !k) { sel = i; list(); marks(); }
+});
+$("list").addEventListener("change", (e) => {
+  const i = rowOf(e), k = e.target.dataset.k;
+  if (isNaN(i) || !k) return;
+  sel = i;
+  say(ed.update(i, { [k]: k === "want" ? e.target.value : +e.target.value }));
+  refresh();
+});
+$("list").addEventListener("input", (e) => {       // 크기를 끄는 동안은 동그라미만 미리 보여 준다
+  if (e.target.dataset.k !== "r") return;
+  sel = rowOf(e);
+  marks({ i: sel, r: +e.target.value });
+});
+
+// 그림 위 표시: 바뀐 곳마다 조각들을 같은 번호로, 옮긴 물체는 원래 자리→새 자리 선으로
+function marks(preview) {
+  if (!round) return;
+  preview = preview && !(preview instanceof Event) ? preview : null;
   const sw = Math.max(4, Math.min(round.w, round.h) * 0.01);
+  const el = (tag, attrs, css) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); if (css) n.style.cssText = css; return n; };
   ["s0", "s1"].forEach((id) => {
     const svg = $(id);
     svg.setAttribute("viewBox", `0 0 ${round.w} ${round.h}`);
     svg.style.setProperty("--sw", sw);
     svg.parentNode.style.aspectRatio = `${round.w} / ${round.h}`;
     svg.innerHTML = "";
-    if (!$("marks").checked) return;
+    if (id === "s1" && !$("marks").checked) return;
     round.spots.forEach((s, i) => {
-      const c = document.createElementNS(NS, "circle");
-      c.setAttribute("cx", s.x); c.setAttribute("cy", s.y); c.setAttribute("r", s.r + 3); c.setAttribute("class", "left");
-      const t = document.createElementNS(NS, "text");
-      t.setAttribute("x", s.x); t.setAttribute("y", s.y - s.r - sw * 3); t.textContent = i + 1;
-      t.style.cssText = `fill:var(--gold);font-size:${sw * 5}px;paint-order:stroke;stroke:#000;stroke-width:${sw * 0.8}px`;
-      svg.append(c, t);
+      const c = ed?.list[i];
+      let parts = s.parts || [s];
+      if (preview && preview.i === i) parts = [{ ...parts[0], r: preview.r }];
+      const cls = i === sel ? "sel" : c?.weak ? "warn" : "left";
+      const col = i === sel ? "var(--mint)" : "var(--gold)";
+      if (c?.kind === "move") {
+        const n = parts.length / 2, a = parts[0], b = parts[n];
+        svg.append(el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y }, `stroke:${col};stroke-width:${sw * 0.6}px;stroke-dasharray:${sw * 2} ${sw * 1.5}`));
+      }
+      parts.forEach((p) => svg.append(el("circle", { cx: p.x, cy: p.y, r: p.r + 3, class: cls })));
+      const p = parts[0], above = p.y - p.r - sw * 3 > sw * 3;
+      const t = el("text", { x: p.x, y: above ? p.y - p.r - sw * 3 : p.y + p.r + sw * 3 }, `fill:${col};font-size:${sw * 5}px;paint-order:stroke;stroke:#000;stroke-width:${sw * 0.8}px`);
+      t.textContent = i + 1;
+      svg.append(t);
     });
+    if (preview?.ghost) {
+      const g = preview.ghost;
+      if (g.from) svg.append(el("line", { x1: g.from.x, y1: g.from.y, x2: g.x, y2: g.y }, `stroke:#fff;stroke-width:${sw * 0.6}px;stroke-dasharray:${sw * 2} ${sw * 1.5}`));
+      svg.append(el("circle", { cx: g.x, cy: g.y, r: g.r, class: g.bad ? "warn draw" : "draw" }));
+    }
   });
-  $("fx").textContent = round.spots.length < +$("n").value
-    ? `이 그림에서는 ${round.spots.length}군데만 바꿀 수 있었어요.`
-    : round.spots.some((s) => s.fx) ? "바뀐 방식: " + round.spots.map((s, i) => `${i + 1} ${FX_NAME[s.fx] || ""}`).join(" · ") : "";
 }
+
+// 그림 위에서 누르기·끌기
+let drag = null;
+const ptOf = (svg, e) => {
+  const b = svg.getBoundingClientRect();
+  return { x: (e.clientX - b.left) / b.width * round.w, y: (e.clientY - b.top) / b.height * round.h, cx: e.clientX, cy: e.clientY };
+};
+const moved = (a, p) => Math.hypot(p.cx - a.cx, p.cy - a.cy) > 8;
+function ghostOf(p) {
+  if (drag.mode === "move") {
+    const c = ed.list[drag.i];
+    const g = { x: p.x + drag.dx, y: p.y + drag.dy, r: c.r };
+    return { ...g, bad: !ed.fits(g, c) };
+  }
+  if (drag.mode === "carry") return { x: p.x, y: p.y, r: ed.rMin, from: drag.a };
+  const r = moved(drag.a, p) ? Math.max(ed.rMin, Math.min(ed.rMax, Math.hypot(p.x - drag.a.x, p.y - drag.a.y))) : ed.defaultR();
+  const g = { x: drag.a.x, y: drag.a.y, r };
+  return { ...g, bad: !ed.fits(g) };
+}
+["s0", "s1"].forEach((id) => {
+  const svg = $(id);
+  svg.addEventListener("pointerdown", (e) => {
+    if (!ed || drag) return;
+    e.preventDefault();
+    svg.setPointerCapture(e.pointerId);
+    const p = ptOf(svg, e), i = ed.at(p.x, p.y), t = tool();
+    say(null);
+    if (i >= 0) {
+      sel = i;
+      const c = ed.list[i];
+      drag = c.kind === "local" ? { id: e.pointerId, mode: "move", i, a: p, dx: c.x - p.x, dy: c.y - p.y } : { id: e.pointerId, mode: "pick", a: p };
+      list(); marks();
+      return;
+    }
+    drag = { id: e.pointerId, mode: t.kind === "local" ? "new" : t.kind === "move" || t.kind === "dup" ? "carry" : "click", a: p };
+    if (drag.mode === "new") marks({ ghost: ghostOf(p) });
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id || drag.mode === "pick" || drag.mode === "click") return;
+    if (drag.mode === "carry" && !moved(drag.a, ptOf(svg, e))) return;
+    marks({ ghost: ghostOf(ptOf(svg, e)) });
+  });
+  svg.addEventListener("pointerup", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = ptOf(svg, e), d = drag, t = tool();
+    const g = d.mode === "move" || d.mode === "new" ? ghostOf(p) : null;
+    drag = null;
+    if (d.mode === "pick") return marks();
+    if (d.mode === "move") {
+      if (!moved(d.a, p)) return marks();      // 그냥 누름: 고르기만
+      say(ed.update(d.i, { x: g.x, y: g.y }));
+      return refresh();
+    }
+    let err;
+    if (d.mode === "new") err = ed.add({ kind: "local", x: g.x, y: g.y, r: g.r, want: t.want });
+    else if (d.mode === "carry" && moved(d.a, p)) err = ed.add({ kind: t.kind, x: d.a.x, y: d.a.y, dx: Math.round(p.x - d.a.x), dy: Math.round(p.y - d.a.y) });
+    else err = ed.add({ kind: t.kind, x: d.a.x, y: d.a.y });
+    say(err);
+    if (!err) sel = ed.list.length - 1;
+    refresh();
+  });
+  svg.addEventListener("pointercancel", () => { drag = null; marks(); });
+});
+document.addEventListener("keydown", (e) => {
+  if (!ed || sel < 0 || !["Delete", "Backspace"].includes(e.key) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  ed.remove(sel); sel = -1; refresh();
+});
 
 // ── 이 화면에서 해보기 (인터넷 없이, 이 기기에서만)
 $("solo").addEventListener("click", () => {
-  if (!round) return;
+  if (!round?.spots.length) return;
   try {
     localStorage.setItem("spot_local", JSON.stringify({
       w: round.w, h: round.h, orig: round.orig, mod: round.mod,
-      spots: round.spots.map(({ x, y, r }) => ({ x, y, r })),
+      spots: round.spots.map(({ x, y, r, parts }) => (parts ? { x, y, r, parts } : { x, y, r })),
       showSec: +$("showSec").value, limit: +$("limit").value,
     }));
     window.open("./?local", "_blank");
@@ -235,7 +425,7 @@ $("start").addEventListener("click", () => run(async () => {
   const limit = +$("limit").value;
   await set(ref(db, "spot/game"), {
     rk, status: "play", w: r.w, h: r.h,
-    spots: r.spots.map(({ x, y, r }) => ({ x, y, r })),
+    spots: r.spots.map(({ x, y, r, parts }) => (parts ? { x, y, r, parts } : { x, y, r })),
     startAt, showUntil, endAt: limit ? showUntil + SWAP_MS + limit * 1000 : 0,
   });
 }));
@@ -250,7 +440,8 @@ $("clear").addEventListener("click", () => {
 
 function buttons() {
   const live = !!game;
-  $("start").disabled = busy || !round || !db;
+  $("start").disabled = busy || !round?.spots.length || !db;
+  $("solo").disabled = !round?.spots.length;
   $("start").textContent = live ? "▶ 이 그림으로 새 게임 시작" : "▶ 게임 시작";
   $("reveal").disabled = busy || !live || game.status === "reveal";
   $("end").disabled = busy || !live;
@@ -295,7 +486,7 @@ if (!configured) {
     // 새로고침했을 때: 나가 있는 판을 미리보기로 다시 불러온다
     if (game && !round && !src) {
       const v = (await get(ref(db, "spot/img/" + game.rk)).catch(() => null))?.val();
-      if (v && isJpeg(v.orig) && isJpeg(v.mod) && !round) { round = { w: game.w, h: game.h, spots: game.spots || [], orig: v.orig, mod: v.mod }; showRound(); buttons(); }
+      if (v && isJpeg(v.orig) && isJpeg(v.mod) && !round) { round = { w: game.w, h: game.h, spots: game.spots || [], orig: v.orig, mod: v.mod }; refresh(); }
     }
   }, fail);
   onValue(ref(db, "spot/players"), (s) => { players = s.val() || {}; board(); }, () => {});
