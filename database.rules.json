@@ -118,6 +118,20 @@
         }
       }
     },
+    "food": {
+      "game": {
+        ".read": true,
+        ".write": true
+      },
+      "players": {
+        ".read": true,
+        ".write": "!newData.exists()",
+        "$pid": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['name', 'score']) && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('score').isNumber() && (!newData.child('wrong').exists() || (newData.child('wrong').isString() && newData.child('wrong').val().length <= 200))"
+        }
+      }
+    },
     "presence": {
       "$game": {
         ".read": true,

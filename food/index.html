@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="음식 사진을 아주 크게 확대한 일부분만 보고 무슨 음식인지 맞히는 게임">
+<title>음식 확대 퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="../ox/style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 12px 32px}
+.card{width:100%;max-width:520px}
+.join{display:grid;gap:12px;text-align:left}
+.join .btn{width:100%;padding:14px}
+.play{width:min(520px,100%);display:flex;flex-direction:column}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-height:30px;font-size:14px;color:var(--muted);white-space:nowrap}
+.hud b{color:var(--fg)}
+.hud .pts{color:var(--gold);font-weight:900}
+.hint{margin:10px 0 0;text-align:center;min-height:0}
+.guess{display:flex;gap:8px;margin-top:14px}
+.guess .field{flex:1;min-width:0;font-size:18px;padding:12px 14px}
+.guess .btn{flex:none;padding:12px 20px}
+.guess.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.msg{min-height:26px;margin:10px 0 0;text-align:center;color:var(--muted);font-size:15px}
+.msg b{color:var(--fg)}
+.msg .ok{color:var(--mint);font-weight:900;font-size:20px}
+.msg .no{color:var(--pink);font-weight:700}
+.tried{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.tried span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--muted);text-decoration:line-through}
+.ans{text-align:center;margin-top:14px}
+.ans .lbl{color:var(--muted);font-size:14px}
+.ans .name{font:900 clamp(34px,10vw,48px)/1.15 var(--body);color:var(--gold);margin:2px 0 6px;letter-spacing:-1px}
+.rank{width:100%;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.rank h3{margin:0 0 6px;font-size:15px;color:var(--muted);font-weight:400;text-align:center}
+.rank ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rank li{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:15px}
+.rank li i{font-style:normal;font-weight:900;width:1.6em;color:var(--muted)}
+.rank li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank li b{font-variant-numeric:tabular-nums}
+.rank li.me{border-color:var(--mint)}
+.rank li.me span{color:var(--mint);font-weight:700}
+.acts{display:flex;gap:8px;justify-content:center;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Food<span>Zoom</span></h1>
+  <span class="me" id="me"></span>
+</header>
+<main>
+  <div class="card" id="card" aria-live="polite"></div>
+  <div class="play hidden" id="play">
+    <div class="hud"><span id="qno"></span><span class="pts" id="worth"></span><span>총점 <b id="score">0</b>점</span></div>
+    <div class="zoom" id="zoom"><img id="pic" alt="확대한 음식 사진" draggable="false"><span class="lv" id="lv"></span></div>
+    <div class="steps" id="steps"></div>
+    <p class="hint hidden" id="hint"></p>
+    <form class="guess" id="guess" autocomplete="off">
+      <input class="field" id="g" placeholder="무슨 음식일까요?" maxlength="30" aria-label="음식 이름" enterkeyhint="send">
+      <button class="btn" id="gBtn">제출</button>
+    </form>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="tried" id="tried"></div>
+    <div class="ans hidden" id="ans"><div class="lbl">정답은</div><div class="name" id="ansName"></div><p class="credit" id="credit"></p></div>
+    <div class="acts" id="acts"></div>
+    <div class="rank hidden" id="rank"><h3 id="rankTitle">순위</h3><ol id="rankList"></ol></div>
+  </div>
+</main>
+
+<script type="module">
+import { db, configured, serverNow, cleanName, randomId, esc, store, SETUP_HTML } from "../ox/common.js";
+import { ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { FOODS, BY_ID, ZOOMS, LAST, points, zoomLabel, src, sample, randomFocus, isRight, view, validGame, preload, credit } from "./foods.js";
+
+const $ = (id) => document.getElementById(id);
+const SOLO = new URLSearchParams(location.search).has("solo");
+const ME_KEY = "food_me", PROG_KEY = "food_prog";
+const SOLO_N = 10, SOLO_STEP = 4000;
+
+const now_ = () => (SOLO ? Date.now() : serverNow());
+let me = SOLO ? { id: "solo", name: "" } : store.get(ME_KEY);
+let G = null, gameLoaded = SOLO, ready = null, players = {};
+// 점수판(sid)별 총점과 지금 문제(rk)의 진행
+const blank = (sid) => ({ sid, score: 0, tms: 0, rk: null, ok: false, pts: 0, ms: 0, wrong: [] });
+let P = blank(undefined);
+let lastKey = "", lastPic = "";
+
+function loadProgress() {
+  if (P.sid !== G.sid) {
+    const saved = SOLO ? null : store.get(PROG_KEY);
+    P = saved && saved.sid === G.sid ? { ...blank(G.sid), ...saved, wrong: Array.isArray(saved.wrong) ? saved.wrong : [] } : blank(G.sid);
+  }
+  if (P.rk !== G.rk) P = { ...P, rk: G.rk, ok: false, pts: 0, ms: 0, wrong: [] };
+}
+function report() {
+  if (SOLO) return;
+  store.set(PROG_KEY, P);
+  if (!me || !db) return;
+  const last = P.wrong[P.wrong.length - 1];
+  set(ref(db, "food/players/" + me.id), {
+    name: me.name, sid: P.sid || "", score: P.score, tms: P.tms, rk: P.rk || "", ok: P.ok, pts: P.pts, ms: P.ms,
+    tries: P.wrong.length + (P.ok ? 1 : 0), wrong: P.wrong.map((w) => w.g).join(" / ").slice(0, 200),
+    last: last ? last.g : "", lastPts: last ? last.p : 0,
+  }).catch(() => {});
+}
+const triesLeft = () => (G.tries ? G.tries - P.wrong.length : Infinity);
+
+function award(pts) {
+  P.ok = true; P.pts = pts; P.ms = Math.max(1, now_() - G.at);
+  P.score += pts; P.tms += P.ms;
+}
+
+// ── 지금 어떤 단계인지
+function phase() {
+  if (!me) return "join";
+  if (!gameLoaded) return "connect";
+  if (SOLO && soloDone) return "final";
+  if (!G) return "wait";
+  if (ready !== G.id) return "loading";
+  return G.status === "reveal" ? "reveal" : "play";
+}
+
+function render() {
+  if (G && (P.rk !== G.rk || P.sid !== G.sid)) { loadProgress(); report(); }
+  // 관리자가 정답으로 인정해 준 경우
+  const g = G && !SOLO && me ? G.grant[me.id] : null;
+  if (G && !P.ok && typeof g === "number" && g > 0) { award(Math.min(7, g | 0)); report(); }
+
+  const ph = phase();
+  $("me").innerHTML = me && me.name ? `<b>${esc(me.name)}</b> 님` : SOLO ? "혼자 하기" : "";
+  const inPlay = ph === "play" || ph === "reveal";
+  $("play").classList.toggle("hidden", !inPlay);
+  $("card").classList.toggle("hidden", inPlay);
+
+  if (!inPlay) {
+    const key = ph + (ph === "final" ? P.score : "");
+    if (key === lastKey) return;
+    lastKey = key;
+    $("card").innerHTML =
+      ph === "join" ? `
+        <div class="intro"><p class="big">🔍🍜</p><h2>음식 확대 퀴즈</h2>
+        <p>음식 사진을 아주 크게 확대했어요.<br>일부분만 보고 무슨 음식인지 맞혀 보세요!<br>많이 확대됐을 때 맞힐수록 점수가 높아요.</p></div>
+        <form class="join" id="join" autocomplete="off">
+          <input class="field" id="name" placeholder="이름" maxlength="20" aria-label="이름">
+          <button class="btn" id="joinBtn">입장하기</button>
+          <p class="err" id="err"></p>
+        </form>
+        <p style="text-align:center;margin-top:18px"><a href="?solo" style="color:var(--muted);font-size:14px">혼자 연습하기 →</a></p>` :
+      ph === "connect" ? `<div class="intro"><p class="big">⏳</p><p>연결하는 중…</p></div>` :
+      ph === "wait" ? `<div class="intro"><p class="big">🍽️</p><h2>곧 시작해요</h2><p>진행자가 문제를 고르고 있어요.<br>문제가 나오면 이 화면에 바로 나타나요.</p></div>` :
+      ph === "final" ? `<div class="intro"><p class="big">${P.score >= SOLO_N * 4 ? "🏆" : P.score >= SOLO_N * 2 ? "👏" : "🍚"}</p><h2>${P.score}점</h2>
+        <p>${SOLO_N}문제 중 ${soloRight}문제를 맞혔어요.<br>(한 문제 최고 ${points(soloZ0)}점)</p>
+        <button class="btn" id="again">다시 하기</button></div>` :
+      `<div class="intro"><p class="big">⏳</p><p>사진을 불러오는 중…</p></div>`;
+    return;
+  }
+
+  const f = BY_ID[G.id];
+  const rev = ph === "reveal";
+  const zi = rev ? LAST : G.zi;
+  const key = [ph, G.rk, zi, P.ok, P.wrong.length, G.hint, G.no, rev ? rankKey() : ""].join("|");
+  if (key === lastKey) return;
+  lastKey = key;
+  const fresh = lastPic !== G.rk;
+
+  // 사진: 새 문제면 애니메이션 없이 바로 그 자리로
+  const pic = $("pic");
+  if (lastPic !== G.rk) {
+    lastPic = G.rk;
+    pic.classList.add("now");
+    pic.src = src(G.id);
+    pic.style.transform = view(G.fx, G.fy, zi);
+    void pic.offsetWidth;
+    pic.classList.remove("now");
+  } else pic.style.transform = view(G.fx, G.fy, zi);
+  $("lv").innerHTML = rev ? "원본" : `${zoomLabel(zi)} 확대<small id="lvT"></small>`;
+  tick();
+  $("steps").innerHTML = ZOOMS.map((_, i) => `<i class="${i === zi ? "on" : i < zi && i >= G.z0 ? "past" : ""}"></i>`).join("");
+
+  $("qno").innerHTML = SOLO ? `<b>${soloIdx + 1}</b> / ${SOLO_N} 문제` : G.no ? `<b>${G.no}</b>번째 문제` : "";
+  $("score").textContent = P.score;
+  $("worth").textContent = rev ? "" : P.ok ? `+${P.pts}점 획득!` : triesLeft() <= 0 ? "" : `지금 맞히면 ${points(zi)}점`;
+  $("hint").classList.toggle("hidden", !(G.hint || rev));
+  $("hint").innerHTML = `<span class="cat">${esc(f.c)}</span>`;
+
+  const canGuess = !rev && !P.ok && triesLeft() > 0;
+  $("guess").classList.toggle("hidden", !canGuess);
+  if (!canGuess) $("g").blur();
+  const left = triesLeft();
+  $("msg").innerHTML =
+    P.ok ? `<span class="ok">🎉 정답! +${P.pts}점</span>` + (rev ? "" : `<br>다른 사람들을 기다려 주세요.`) :
+    rev ? (P.wrong.length ? `<span class="no">아쉬워요!</span>` : `답을 내지 않았어요.`) :
+    left <= 0 ? `<span class="no">기회를 다 썼어요.</span> 정답 공개를 기다려 주세요.` :
+    P.wrong.length ? `<span class="no">땡! '${esc(P.wrong[P.wrong.length - 1].g)}'은(는) 아니에요.</span>` + (G.tries ? ` 남은 기회 <b>${left}</b>번` : "") :
+    G.tries ? `답은 <b>${G.tries}</b>번까지 낼 수 있어요.` : `답은 몇 번이든 낼 수 있어요.`;
+  $("tried").innerHTML = P.wrong.map((w) => `<span>${esc(w.g)}</span>`).join("");
+
+  $("ans").classList.toggle("hidden", !rev);
+  if (rev) {
+    $("ansName").textContent = f.n;
+    $("credit").innerHTML = `${esc(credit(f))}${f.url ? ` · <a href="${esc(f.url)}" target="_blank" rel="noopener">원본</a>` : ""}`;
+  }
+  $("acts").innerHTML = SOLO && rev ? `<button class="btn" id="next">${soloIdx + 1 < SOLO_N ? "다음 문제 →" : "결과 보기"}</button>` : "";
+  drawRank(rev);
+  if (fresh && canGuess && matchMedia("(pointer:fine)").matches) $("g").focus();
+}
+
+// 자동 축소 남은 시간 (혼자 하기는 4초마다)
+function tick() {
+  const el = $("lvT");
+  if (!el || !G || G.status === "reveal" || G.zi >= LAST || phase() !== "play") { if (el) el.textContent = ""; return; }
+  const every = SOLO ? SOLO_STEP : G.auto * 1000;
+  if (!every) { el.textContent = ""; return; }
+  const left = Math.max(0, Math.ceil(((SOLO ? soloZt : G.zt) + every - now_()) / 1000));
+  el.textContent = `${left}초 뒤 축소`;
+}
+setInterval(tick, 250);
+
+// 공개 화면의 순위 (같은 점수판에 있는 사람만)
+function ranked() {
+  return Object.entries(players).filter(([, p]) => p && typeof p.name === "string" && p.sid === G?.sid)
+    .map(([id, p]) => ({ id, name: p.name, score: +p.score || 0, tms: +p.tms || 0 }))
+    .sort((a, b) => b.score - a.score || a.tms - b.tms || a.name.localeCompare(b.name, "ko"));
+}
+const rankKey = () => ranked().slice(0, 5).map((r) => r.id + r.score).join(",");
+function drawRank(rev) {
+  const list = SOLO ? [] : ranked();
+  $("rank").classList.toggle("hidden", !rev || !list.length);
+  if (!rev || !list.length) return;
+  const mine = list.findIndex((r) => r.id === me.id);
+  const top = list.slice(0, 5);
+  $("rankTitle").textContent = `순위 · ${list.length}명` + (mine >= 5 ? ` · 나는 ${mine + 1}등` : "");
+  $("rankList").innerHTML = top.map((r, i) => `<li class="${r.id === me.id ? "me" : ""}"><i>${i + 1}</i><span>${esc(r.name)}</span><b>${r.score}점</b></li>`).join("");
+}
+
+// ── 답 내기
+$("guess").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = cleanName($("g").value).slice(0, 30);
+  if (!v || !G || phase() !== "play" || P.ok || triesLeft() <= 0) return;
+  $("g").value = "";
+  if (P.wrong.some((w) => w.g === v)) { $("msg").innerHTML = `<span class="no">'${esc(v)}'은(는) 이미 냈어요.</span>`; return; }
+  if (isRight(G.id, v)) award(points(G.zi));
+  else {
+    P.wrong.push({ g: v, p: points(G.zi) });
+    const f = $("guess"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
+  }
+  report();
+  if (SOLO && (P.ok || triesLeft() <= 0)) soloReveal();
+  render();
+  if (!P.ok && triesLeft() > 0) $("g").focus();
+});
+
+$("card").addEventListener("submit", (e) => {
+  if (e.target.id !== "join") return;
+  e.preventDefault();
+  const name = cleanName($("name").value);
+  if (!name) { $("err").textContent = "이름을 입력해 주세요."; return; }
+  me = { id: randomId(), name: name.slice(0, 20) };
+  store.set(ME_KEY, me);
+  watchMe();
+  lastKey = "";
+  render();
+});
+
+// 내 이름을 명단에 올린다. 관리자가 명단을 비우면 다시 올린다.
+function watchMe() {
+  onValue(ref(db, "food/players/" + me.id), (s) => { if (!s.exists()) report(); });
+}
+
+function load(g) {
+  G = g;
+  if (G && ready !== G.id) {
+    const id = G.id;
+    preload(src(id)).then(() => { if (G?.id === id) { ready = id; render(); } });
+  }
+  render();
+}
+
+// ── 혼자 하기: 무작위 10문제, 4초마다 한 단계씩 축소
+let soloList = [], soloIdx = 0, soloTimer = 0, soloDone = false, soloRight = 0, soloZt = 0;
+const soloZ0 = 1;
+function soloStart() {
+  soloList = sample(FOODS.map((f) => f.id), SOLO_N); soloIdx = -1; soloDone = false; soloRight = 0;
+  P = blank("solo");
+  lastKey = "";
+  soloNext();
+}
+function soloNext() {
+  clearInterval(soloTimer);
+  soloIdx++;
+  if (soloIdx >= SOLO_N) { soloDone = true; G = null; lastKey = ""; render(); return; }
+  const id = soloList[soloIdx];
+  if (soloList[soloIdx + 1]) preload(src(soloList[soloIdx + 1]));
+  load({ ...validGame({ rk: "solo" + soloIdx + "-" + Date.now(), id, no: soloIdx + 1, ...randomFocus(), z0: soloZ0, zi: soloZ0, tries: 3, at: Date.now(), sid: "solo" }) });
+  soloZt = Date.now();
+  soloTimer = setInterval(() => {
+    if (!G || G.status === "reveal") return;
+    if (ready !== G.id) { soloZt = Date.now(); G.at = soloZt; return; }   // 사진이 뜰 때까지 기다린다
+    if (Date.now() - soloZt < SOLO_STEP) return;
+    soloZt = Date.now();
+    if (G.zi < LAST) { G.zi++; render(); }
+    else soloReveal();
+  }, 100);
+}
+function soloReveal() {
+  clearInterval(soloTimer);
+  if (P.ok) soloRight++;
+  G.status = "reveal";
+  render();
+}
+$("acts").addEventListener("click", (e) => { if (e.target.id === "next") soloNext(); });
+$("card").addEventListener("click", (e) => { if (e.target.id === "again") soloStart(); });
+
+if (SOLO) soloStart();
+else if (!configured) { $("card").innerHTML = SETUP_HTML; }
+else {
+  onValue(ref(db, "food/game"), (s) => { gameLoaded = true; load(validGame(s.val())); },
+    () => { gameLoaded = true; load(null); });
+  onValue(ref(db, "food/players"), (s) => { players = s.val() || {}; if (G?.status === "reveal") render(); }, () => {});
+  if (me) watchMe();
+  render();
+}
+</script>
+</body>
+</html>
