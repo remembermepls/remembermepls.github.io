@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="원본을 잠깐 보고, 바뀐 곳을 동그라미로 찾아내는 틀린그림찾기">
+<title>틀린그림찾기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="../ox/style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 12px 32px}
+.card{width:100%;max-width:520px}
+.join{display:grid;gap:12px;text-align:left}
+.join .btn{width:100%;padding:14px}
+.play{width:100%;display:flex;flex-direction:column;align-items:center}
+.hud{width:100%;max-width:960px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-height:34px}
+.hud .phase{font-weight:900;font-size:clamp(15px,4vw,19px);white-space:nowrap}
+.hud .phase.show{color:var(--gold)}
+.hud .phase.find{color:var(--mint)}
+.hud .phase.end{color:var(--pink)}
+.hud .right{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;white-space:nowrap}
+.hud .time{font:900 20px var(--display);color:var(--fg);min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:5px}
+.dots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--line)}
+.dots i.on{background:var(--mint);border-color:var(--mint)}
+.pbar{width:100%;max-width:960px;height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.pbar i{display:block;height:100%;width:0;background:var(--gold)}
+.msg{min-height:28px;margin:12px 0 0;text-align:center;color:var(--muted);font-size:15px}
+.msg b{color:var(--mint)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spot<span>Diff</span></h1>
+  <span class="me" id="me"></span>
+</header>
+<main>
+  <div class="card" id="card" aria-live="polite"></div>
+  <div class="play hidden" id="play">
+    <div class="hud">
+      <span class="phase" id="phase"></span>
+      <span class="right"><span class="dots" id="dots"></span><span id="miss"></span><span class="time" id="time"></span></span>
+    </div>
+    <div class="pbar"><i id="pbar"></i></div>
+    <div class="stage" id="stage">
+      <img id="pic" alt="" draggable="false">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="cover hidden" id="cover"></div>
+    </div>
+    <p class="msg" id="msg"></p>
+    <div class="acts" id="acts"></div>
+  </div>
+</main>
+
+<script type="module">
+import { db, configured, serverNow, cleanName, randomId, esc, store, SETUP_HTML } from "../ox/common.js";
+import { ref, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { coverage, isJpeg, NEED, TAP_R, MAX_R, MIN_R } from "./spot.js";
+
+const $ = (id) => document.getElementById(id);
+const LOCAL = new URLSearchParams(location.search).has("local");   // 관리자 기기에서 혼자 해보기
+const ME_KEY = "spot_me", PROG_KEY = "spot_prog";
+const NS = "http://www.w3.org/2000/svg";
+
+let me = LOCAL ? { id: "local", name: "" } : store.get(ME_KEY);
+let G = null;            // { rk, status, startAt, showUntil, endAt, w, h, spots }
+let gameLoaded = LOCAL;
+let imgs = null;         // { rk, orig, mod }  불러온 그림
+let loadingRk = null, imgError = "";
+let found = new Set(), miss = 0, doneMs = 0;
+let lockUntil = 0, drag = null, showOrig = false;
+let lastPhase = null, lastRk = null;
+
+// ── 진행 상황 저장·보고
+function resetProgress() {
+  found = new Set(); miss = 0; doneMs = 0; showOrig = false;
+  const p = LOCAL ? null : store.get(PROG_KEY);
+  if (p && G && p.rk === G.rk) { found = new Set(p.found); miss = p.miss; doneMs = p.ms; }
+}
+function report() {
+  if (LOCAL || !me || !db) return;
+  if (G) store.set(PROG_KEY, { rk: G.rk, found: [...found], miss, ms: doneMs });
+  set(ref(db, "spot/players/" + me.id), { name: me.name, rk: G?.rk || "", found: found.size, miss, ms: doneMs }).catch(() => {});
+}
+
+// ── 그림 불러오기
+const decode = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(src); i.onerror = no; i.src = src; });
+async function loadImgs(rk, getter) {
+  if (loadingRk === rk) return;
+  loadingRk = rk; imgs = null; imgError = "";
+  try {
+    const v = await getter();
+    if (!v || !isJpeg(v.orig) || !isJpeg(v.mod)) throw new Error("bad");
+    await Promise.all([decode(v.orig), decode(v.mod)]);
+    if (loadingRk === rk) imgs = { rk, orig: v.orig, mod: v.mod };
+  } catch (e) {
+    if (loadingRk === rk) { imgError = "그림을 불러오지 못했어요."; loadingRk = null; }
+  }
+}
+
+function validGame(g) {
+  if (!g || typeof g.rk !== "string" || !(g.w > 0) || !(g.h > 0) || !Array.isArray(g.spots)) return null;
+  const spots = g.spots.filter((s) => s && s.x >= 0 && s.y >= 0 && s.r > 0).map((s) => ({ x: +s.x, y: +s.y, r: +s.r }));
+  return spots.length ? { rk: g.rk, status: g.status, startAt: +g.startAt || 0, showUntil: +g.showUntil || 0, endAt: +g.endAt || 0, w: +g.w, h: +g.h, spots } : null;
+}
+
+// ── 지금 어떤 단계인지
+function phase() {
+  if (!me) return "join";
+  if (!gameLoaded) return "connect";
+  if (!G) return "wait";
+  if (!imgs || imgs.rk !== G.rk) return "loading";
+  if (G.status === "reveal") return "reveal";
+  const now = serverNow();
+  if (now < G.startAt) return "ready";
+  if (now < G.showUntil) return "show";
+  if (found.size >= G.spots.length) return "done";
+  if (G.endAt && now >= G.endAt) return "timeup";
+  return "find";
+}
+
+// ── 그림 위 표시
+function ring(s, cls, extra = 0) {
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("cx", s.x); c.setAttribute("cy", s.y); c.setAttribute("r", s.r + extra);
+  c.setAttribute("class", cls);
+  $("svg").appendChild(c);
+  return c;
+}
+function drawMarks(ph) {
+  $("svg").querySelectorAll(".ok,.left").forEach((n) => n.remove());
+  if (!G || ph === "ready" || ph === "show") return;
+  G.spots.forEach((s, i) => {
+    if (found.has(i)) ring(s, "ok", 3);
+    else if (ph === "reveal") ring(s, "left", 3);
+  });
+}
+
+function render() {
+  const ph = phase();
+  const rkChanged = (G?.rk || null) !== lastRk;
+  if (rkChanged) { lastRk = G?.rk || null; resetProgress(); if (G) report(); }
+  const changed = ph !== lastPhase || rkChanged;
+  lastPhase = ph;
+
+  const inPlay = ["ready", "show", "find", "done", "timeup", "reveal"].includes(ph);
+  $("play").classList.toggle("hidden", !inPlay);
+  $("card").classList.toggle("hidden", inPlay);
+  $("me").innerHTML = me && me.name ? `<b>${esc(me.name)}</b> 님` : LOCAL ? "혼자 해보기" : "";
+
+  if (!inPlay) {
+    if (!changed && ph !== "loading") return;
+    $("card").innerHTML =
+      ph === "join" ? `
+        <div class="intro"><p class="big">🔍🖼️</p><h2>틀린그림찾기</h2>
+        <p>원본을 잠깐 보여 준 뒤 그림이 바뀌어요.<br>바뀐 곳을 동그라미로 표시해 보세요!</p></div>
+        <form class="join" id="join" autocomplete="off">
+          <input class="field" id="name" placeholder="이름" maxlength="20" aria-label="이름">
+          <button class="btn" id="joinBtn">입장하기</button>
+          <p class="err" id="err"></p>
+        </form>` :
+      ph === "connect" ? `<div class="intro"><p class="big">⏳</p><p>연결하는 중…</p></div>` :
+      ph === "wait" ? (LOCAL
+        ? `<div class="intro"><p class="big">🖼️</p><h2>준비된 그림이 없어요</h2><p>관리자 페이지에서 그림을 고른 뒤 <b>이 화면에서 해보기</b>를 눌러 주세요.</p><a class="btn" href="admin.html">관리자 페이지로</a></div>`
+        : `<div class="intro"><p class="big">🖼️</p><h2>곧 시작해요</h2><p>진행자가 그림을 고르고 있어요.<br>시작하면 이 화면에 바로 나타나요.</p></div>`) :
+      `<div class="intro"><p class="big">${imgError ? "😵" : "⏳"}</p><p>${imgError || "그림을 불러오는 중…"}</p></div>`;
+    return;
+  }
+
+  if (changed) {
+    $("stage").style.setProperty("--ar", G.w / G.h);
+    $("stage").style.aspectRatio = `${G.w} / ${G.h}`;
+    $("svg").setAttribute("viewBox", `0 0 ${G.w} ${G.h}`);
+    $("svg").style.setProperty("--sw", Math.max(4, Math.min(G.w, G.h) * 0.012));
+    if (ph !== "find") { drag?.el.remove(); drag = null; }
+    $("cover").classList.toggle("hidden", ph !== "ready");
+    $("stage").classList.toggle("can", ph === "find");
+    $("dots").innerHTML = G.spots.map((_, i) => `<i class="${found.has(i) ? "on" : ""}"></i>`).join("");
+    $("dots").style.visibility = ph === "ready" || ph === "show" ? "hidden" : "";
+    const P = $("phase");
+    P.className = "phase " + (ph === "show" || ph === "ready" ? "show" : ph === "find" || ph === "done" ? "find" : "end");
+    P.textContent = { ready: "준비…", show: "👀 원본을 잘 기억하세요!", find: `🔍 바뀐 곳 ${G.spots.length}군데를 찾으세요`, done: "🎉 다 찾았어요!", timeup: "⏰ 시간 끝!", reveal: "정답 공개" }[ph];
+    $("msg").innerHTML =
+      ph === "show" ? "잠시 뒤 그림의 일부가 바뀌어요." :
+      ph === "find" ? "바뀐 곳을 톡 누르거나, 끌어서 동그라미를 그려 주세요." :
+      ph === "done" ? `<b>${(doneMs / 1000).toFixed(1)}초</b> 만에 ${G.spots.length}군데를 모두 찾았어요! (실수 ${miss}번)` :
+      ph === "timeup" ? `${G.spots.length}군데 중 <b>${found.size}군데</b>를 찾았어요. 정답 공개를 기다려 주세요.` :
+      ph === "reveal" ? `${G.spots.length}군데 중 <b>${found.size}군데</b>를 찾았어요. <span class="k ok">●</span> 찾은 곳 <span class="k left">●</span> 놓친 곳` : "";
+    $("acts").innerHTML =
+      (ph === "reveal" ? `<button class="btn ghost sm" id="flip"></button>` : "") +
+      (LOCAL && ph === "find" ? `<button class="btn ghost sm" id="giveup">정답 보기</button>` : "") +
+      (LOCAL && (ph === "reveal" || ph === "done") ? `<button class="btn sm" id="again">다시 하기</button>` : "") +
+      (LOCAL && ph === "done" ? `<button class="btn ghost sm" id="giveup">원본과 비교</button>` : "");
+    drawMarks(ph);
+  }
+  $("pic").src = ph === "ready" || ph === "show" || (ph === "reveal" && showOrig) ? imgs.orig : imgs.mod;
+  if ($("flip")) $("flip").textContent = showOrig ? "바뀐 그림 보기" : "원본 보기";
+  $("svg").style.opacity = ph === "reveal" && showOrig ? 0.45 : 1;
+  tick();
+}
+
+function tick() {
+  const ph = lastPhase, now = serverNow();
+  if (!G || !["ready", "show", "find", "done", "timeup", "reveal"].includes(ph)) return;
+  let t = "", bar = 0;
+  if (ph === "ready") { t = Math.ceil((G.startAt - now) / 1000); $("cover").textContent = t; }
+  else if (ph === "show") { t = Math.ceil((G.showUntil - now) / 1000); bar = (G.showUntil - now) / (G.showUntil - G.startAt); }
+  else if (ph === "find") {
+    if (G.endAt) { t = Math.ceil((G.endAt - now) / 1000); bar = (G.endAt - now) / (G.endAt - G.showUntil); }
+    else t = Math.floor((now - G.showUntil) / 1000);
+  }
+  $("time").textContent = t === "" ? "" : Math.max(0, t);
+  $("pbar").style.width = Math.max(0, Math.min(1, bar)) * 100 + "%";
+  $("pbar").style.background = ph === "find" ? "var(--mint)" : "";
+  $("miss").textContent = ph === "find" && miss ? `실수 ${miss}` : "";
+}
+
+setInterval(() => { if (phase() !== lastPhase) render(); else tick(); }, 100);
+
+// ── 동그라미 그리기
+const pt = (e) => {
+  const r = $("svg").getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * G.w, y: (e.clientY - r.top) / r.height * G.h, cx: e.clientX, cy: e.clientY };
+};
+const setC = (el, c) => { el.setAttribute("cx", c.x); el.setAttribute("cy", c.y); el.setAttribute("r", c.r); };
+function circleOf(a, b) {
+  const m = Math.min(G.w, G.h);
+  if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < 10) return { x: a.x, y: a.y, r: m * TAP_R };   // 톡 누름
+  const r = Math.max(m * MIN_R, Math.min(m * MAX_R, Math.hypot(a.x - b.x, a.y - b.y) / 2));
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r };
+}
+
+$("svg").addEventListener("pointerdown", (e) => {
+  if (phase() !== "find" || drag || serverNow() < lockUntil) return;
+  e.preventDefault();
+  $("svg").setPointerCapture(e.pointerId);
+  const a = pt(e);
+  drag = { id: e.pointerId, a, el: ring({ x: a.x, y: a.y, r: 0 }, "draw") };
+  setC(drag.el, circleOf(a, a));
+});
+$("svg").addEventListener("pointermove", (e) => {
+  if (drag && e.pointerId === drag.id) setC(drag.el, circleOf(drag.a, pt(e)));
+});
+$("svg").addEventListener("pointerup", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { a, el } = drag;
+  drag = null;
+  if (phase() !== "find") return el.remove();
+  judge(circleOf(a, pt(e)), el);
+});
+$("svg").addEventListener("pointercancel", () => { drag?.el.remove(); drag = null; });
+
+function judge(c, el) {
+  const hits = [], old = [];
+  G.spots.forEach((s, i) => { if (coverage(s, c) >= NEED) (found.has(i) ? old : hits).push(i); });
+  if (hits.length) {
+    el.remove();
+    hits.forEach((i) => found.add(i));
+    if (found.size >= G.spots.length) doneMs = Math.max(0, serverNow() - G.showUntil);
+    report();
+    lastPhase = null;          // 표시를 다시 그린다
+    render();
+    hits.forEach((i) => $("svg").querySelectorAll(".ok")[[...found].sort((x, y) => x - y).indexOf(i)]?.classList.add("pop"));
+  } else if (old.length) {
+    el.remove();               // 이미 찾은 곳은 실수로 치지 않는다
+  } else {
+    miss++;
+    lockUntil = serverNow() + 1000;
+    el.setAttribute("class", "bad");
+    $("stage").classList.add("locked");
+    setTimeout(() => { el.remove(); $("stage").classList.remove("locked"); }, 1000);
+    report();
+    tick();
+  }
+}
+
+// ── 버튼
+$("acts").addEventListener("click", (e) => {
+  if (e.target.id === "flip") { showOrig = !showOrig; render(); }
+  if (e.target.id === "giveup") { G.status = "reveal"; render(); }
+  if (e.target.id === "again") startLocal();
+});
+$("card").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = cleanName($("name").value);
+  if (!name) { $("err").textContent = "이름을 입력해 주세요."; return; }
+  me = { id: randomId(), name: name.slice(0, 20) };
+  store.set(ME_KEY, me);
+  watchMe();
+  render();
+});
+
+// 내 이름을 명단에 올린다. 관리자가 명단을 비우면 다시 올린다.
+function watchMe() {
+  onValue(ref(db, "spot/players/" + me.id), (s) => { if (!s.exists()) report(); });
+}
+
+// ── 시작
+function startLocal() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem("spot_local")); } catch (e) {}
+  const now = Date.now();
+  const g = v && validGame({ ...v, rk: "local-" + now, status: "play" });
+  if (!g) { G = null; return render(); }
+  g.startAt = now + 3000;
+  g.showUntil = g.startAt + (v.showSec || 20) * 1000;
+  g.endAt = v.limit ? g.showUntil + v.limit * 1000 : 0;
+  G = g; loadingRk = null;
+  loadImgs(g.rk, async () => v).then(render);
+  render();
+}
+
+if (LOCAL) startLocal();
+else if (!configured) { $("card").innerHTML = SETUP_HTML; }
+else {
+  onValue(ref(db, "spot/game"), (s) => {
+    gameLoaded = true;
+    G = validGame(s.val());
+    if (G && (!imgs || imgs.rk !== G.rk)) {
+      const rk = G.rk;
+      loadImgs(rk, async () => (await get(ref(db, "spot/img/" + rk))).val()).then(render);
+    }
+    lastPhase = null;
+    render();
+  }, () => { gameLoaded = true; G = null; render(); });
+  if (me) watchMe();
+  render();
+}
+</script>
+</body>
+</html>
