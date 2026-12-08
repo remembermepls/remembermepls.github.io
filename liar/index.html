@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="한 명만 제시어를 모르는 라이어 찾기 게임. 각자 폰으로 제시어를 받고, 한 마디씩 설명한 뒤 투표로 라이어를 찾아내요.">
+<title>라이어 찾기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="../ox/style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+main{flex:1;width:100%;max-width:640px;margin:0 auto;padding:16px 12px 0;display:flex;flex-direction:column}
+.center{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 4px 48px}
+.card{width:100%;max-width:480px}
+.join{display:grid;gap:12px}
+.join .btn{width:100%;padding:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>라이어<span>찾기</span></h1>
+  <span class="me" id="me"></span>
+</header>
+<main><div id="top" aria-live="polite"></div></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import { configured, R, serverNow, cleanName, nameKey, randomId, esc, store, SETUP_HTML,
+  makeKeys, sharedKey, seal, unseal, STATUS, outcomeText, logText, tallyText, RULES_HTML } from "./common.js";
+import { HINT_MAX, playing, voteTargets } from "./logic.js";
+import { onValue, get, set, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const $top = document.getElementById("top");
+const $me = document.getElementById("me");
+const $toast = document.getElementById("toast");
+const ME_KEY = "liar_me";
+
+let me = store.get(ME_KEY);          // { key, name, token, pub, priv }
+let game = null, gameLoaded = false;
+let players = {}, player = null, playerLoaded = false;
+let box = null, info = null, infoErr = "";   // 진행자가 나에게만 보낸 비밀 정보 (제시어)
+let showWord = false;
+let pending = null, sentPick = null;
+let notice = "", lastTop = null, lastPhase = "", lastGame = "";
+
+if (!configured) {
+  $top.innerHTML = `<div class="center"><div class="card">${SETUP_HTML}</div></div>`;
+} else {
+  onValue(R("game"), (s) => { game = s.val() || {}; gameLoaded = true; decrypt(); render(); });
+  onValue(R("players"), (s) => { players = s.val() || {}; render(); });
+  if (me) watchMe();
+}
+
+function watchMe() {
+  onValue(R("players/" + me.key), (s) => {
+    const p = s.val();
+    playerLoaded = true;
+    if (!p || p.token !== me.token) {
+      off(R("players/" + me.key)); off(R("priv/" + me.key));
+      notice = "참가자 명단에서 빠졌어요. 다시 입장해 주세요.";
+      store.del(ME_KEY); me = null; player = null; box = null; info = null;
+    } else player = p;
+    render();
+  });
+  onValue(R("priv/" + me.key), (s) => { box = s.val(); decrypt(); });
+}
+
+// 진행자의 공개 열쇠와 내 비밀 열쇠로 내 제시어를 푼다
+let decSeq = 0;
+async function decrypt() {
+  const seq = ++decSeq;
+  if (!me || !box || !game?.hostPub) { info = null; infoErr = ""; render(); return; }
+  try {
+    const d = await unseal(await sharedKey(me.priv, game.hostPub), box);
+    if (seq !== decSeq) return;
+    if (d.g !== game.gameId) { info = null; render(); return; }
+    info = d; infoErr = "";
+  } catch (e) {
+    if (seq !== decSeq) return;
+    info = null;
+    infoErr = "내 제시어를 불러오지 못했어요. 진행자 화면이 새로 열렸다면 새 판을 시작해야 해요.";
+  }
+  render();
+}
+
+async function join(name) {
+  const $err = document.getElementById("err"), $btn = document.getElementById("joinBtn");
+  name = cleanName(name);
+  if (!name) { $err.textContent = "이름을 입력해 주세요."; return; }
+  if (name.length > 20) { $err.textContent = "이름은 20자 이하로 입력해 주세요."; return; }
+  const key = nameKey(name), token = randomId();
+  $btn.disabled = true; $err.textContent = "";
+  try {
+    if ((await get(R("players/" + key))).val()) {
+      $err.textContent = "이미 사용 중인 이름이에요. 다른 이름을 입력해 주세요.";
+      $btn.disabled = false; return;
+    }
+    if (game?.locked) { $err.textContent = "자리가 다 찼거나 게임이 진행 중이에요."; $btn.disabled = false; return; }
+    const keys = await makeKeys();
+    await set(R("players/" + key), { name, token, pub: keys.pub, joinedAt: serverNow() });
+    me = { key, name, token, ...keys };
+    store.set(ME_KEY, me);
+    notice = "";
+    watchMe();
+  } catch (e) {
+    $err.textContent = game?.locked ? "자리가 다 찼거나 게임이 진행 중이에요." : "입장에 실패했어요. 잠시 후 다시 시도해 주세요.";
+    $btn.disabled = false;
+  }
+}
+
+// 보내는 것은 진행자만 풀 수 있게 잠가서 보낸다
+async function choose(t) {
+  if (!me || pending || !game?.hostPub) return;
+  const id = randomId(), ph = game.ph;
+  pending = id; sentPick = { ph, t };
+  render();
+  try {
+    const b = await seal(await sharedKey(me.priv, game.hostPub), { t });
+    await set(R("moves/" + me.key), { id, ph, box: b, at: serverNow() });
+  } catch (e) {
+    pending = null; sentPick = null; toast("보내지 못했어요. 인터넷 연결을 확인해 주세요.", true); render();
+  }
+  setTimeout(() => { if (pending === id) { pending = null; sentPick = null; toast("진행자 화면이 응답하지 않아요. 진행자 화면이 열려 있는지 확인해 주세요.", true); render(); } }, 8000);
+}
+
+let toastTimer;
+function toast(msg, bad = false) {
+  $toast.textContent = msg;
+  $toast.className = "toast on" + (bad ? " bad" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($toast.className = "toast"), 2600);
+}
+
+$top.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (e.target.id === "hintForm") {
+    const t = cleanName(document.getElementById("hint").value);
+    if (!t) return toast("설명을 입력해 주세요.", true);
+    return choose(t);
+  }
+  join(document.getElementById("name").value);
+});
+$top.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled) return;
+  if (b.dataset.act === "word") { showWord = !showWord; return render(); }
+  if (b.dataset.act === "pick") choose(b.dataset.t);
+});
+
+/* ── 상태 도우미 */
+const g = () => game || {};
+const nameOf = (p) => esc(players[p]?.name ?? "(나감)");
+const N = (p) => `<b>${nameOf(p)}</b>`;
+const seats = () => g().seats || [];
+const inSeat = () => !!me && seats().includes(me.key);
+function myPick() {
+  if (sentPick && sentPick.ph === g().ph) return sentPick.t;
+  if (info && info.ph === g().ph && info.my !== null && info.my !== undefined) return info.my;
+  return null;
+}
+
+/* ── 화면 */
+function render() {
+  if (!configured) return;
+  if (pending && me && g().ack?.[me.key] === pending) {
+    const er = g().err?.[me.key];
+    if (er && er.id === pending) { toast(er.m, true); sentPick = null; }
+    pending = null;
+  }
+  const ph = g().ph || "";
+  if (ph !== lastPhase) {
+    if (lastPhase && inSeat() && playing(g().status)) {
+      navigator.vibrate?.(g().speaker === me.key ? [120, 60, 120] : [50]);
+      if (g().speaker === me.key) toast("내 차례예요! 제시어를 한 마디로 설명해 주세요.");
+    }
+    lastPhase = ph;
+    if (sentPick && sentPick.ph !== ph) sentPick = null;
+  }
+  if (g().gameId !== lastGame) { lastGame = g().gameId; showWord = false; }
+  const S = g().status;
+  document.title = `${S && S !== "lobby" ? (STATUS[S] || "") + " · " : ""}라이어 찾기`;
+  $me.innerHTML = me && player ? `<b>${esc(player.name)}</b>${g().scores?.[me.key] ? ` · ${g().scores[me.key]}점` : ""}` : "";
+
+  const html = topHTML();
+  if (html !== lastTop) {
+    // 다시 그려도 입력 중인 설명은 지킨다
+    const $h = document.getElementById("hint");
+    const keep = $h ? { v: $h.value, f: document.activeElement === $h } : null;
+    lastTop = html; $top.innerHTML = html;
+    const $n = document.getElementById("hint");
+    if ($n && keep) { $n.value = keep.v; if (keep.f) $n.focus(); }
+    document.getElementById("name")?.focus();
+  }
+  tick();
+}
+
+function tick() {
+  const G = g();
+  const left = G.deadline && playing(G.status) ? G.deadline - serverNow() : null;
+  const sec = left === null ? null : Math.max(0, Math.ceil(left / 1000));
+  const txt = sec === null ? "" : sec >= 60 ? ` · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : ` · ${sec}초`;
+  document.querySelectorAll(".js-left").forEach((el) => (el.textContent = txt));
+  document.querySelectorAll(".js-bar").forEach((el) => {
+    const total = (G.opts?.sec?.[G.status] || 1) * 1000;
+    el.style.width = (left === null ? 0 : Math.max(0, Math.min(100, (100 * left) / total))).toFixed(1) + "%";
+    el.parentElement.classList.toggle("low", sec !== null && sec <= 5);
+  });
+}
+setInterval(tick, 250);
+
+function hintsHTML(G) {
+  const liar = G.status === "end" ? G.result?.liar : null;
+  const rows = (G.hints || []).map((h) => {
+    const t = h.x ? `<span class="t none">⏰ 시간 초과</span>` : h.t ? `<span class="t">${esc(h.t)}</span>` : `<span class="t none">🎤 말로 설명했어요</span>`;
+    return `<li class="${me && h.p === me.key ? "mine" : ""} ${h.p === liar ? "liar" : ""}"><span class="nm">${nameOf(h.p)}</span>${t}</li>`;
+  });
+  if (G.speaker) rows.push(`<li class="now"><span class="nm">${nameOf(G.speaker)}</span><span class="t">${G.opts?.typed === false ? "말하는 중…" : "쓰는 중…"}</span></li>`);
+  return rows.length ? `<ul class="hints">${rows.join("")}</ul>` : "";
+}
+
+function peopleHTML(G, list) {
+  const done = new Set(G.done || []);
+  const liar = G.status === "end" ? G.result?.liar : null;
+  return `<div class="people">${list.map((p) => {
+    const cls = [me && p === me.key ? "mine" : "", done.has(p) ? "done" : "", G.speaker === p ? "now" : "", p === liar ? "liar" : ""].join(" ");
+    const sc = G.scores?.[p];
+    return `<span class="who ${cls}">${p === liar ? "🤥" : ""}<span class="nm">${nameOf(p)}</span>${sc ? `<span class="sc">${sc}점</span>` : ""}</span>`;
+  }).join("")}</div>`;
+}
+
+function topHTML() {
+  const G = g();
+  if (!gameLoaded || (me && !playerLoaded)) return `<div class="center"><div class="intro"><p class="big">⏳</p><p>연결하는 중…</p></div></div>`;
+  const max = G.maxPlayers || 0, count = Object.keys(players).length;
+  const S = G.status || "lobby";
+
+  if (!me || !player) {
+    const closed = G.locked || playing(S);
+    return `<div class="center"><div class="card">
+      <div class="intro">
+        <p class="big">🤥🔍</p>
+        <h2>라이어 찾기</h2>
+        <p>모두 같은 제시어를 받는데, 한 명만 몰라요.<br>한 마디씩 설명하고 투표로 라이어를 찾아내요.</p>
+      </div>
+      ${closed
+        ? `<p class="err" style="text-align:center">${playing(S) ? "게임이 진행 중이에요. 이번 판이 끝나면 들어올 수 있어요." : "자리가 다 찼어요."}</p>`
+        : `<form class="join">
+            <input class="field" id="name" maxlength="20" autocomplete="nickname" placeholder="이름을 입력하세요" required>
+            <button class="btn" id="joinBtn">입장하기${max ? ` (${count}/${max}명)` : ""}</button>
+            <p class="err" id="err">${esc(notice)}</p>
+          </form>`}
+      <details class="help"><summary>규칙 보기</summary>${RULES_HTML}</details>
+    </div></div>`;
+  }
+
+  if (S === "lobby") {
+    return `<div class="center"><div class="card">
+      <div class="intro">
+        <p class="big">🙌</p>
+        <h2>${esc(player.name)}님 환영해요</h2>
+        <p>진행자가 시작하면 폰으로 제시어를 받아요.<br>참가자 <b style="color:var(--fg)">${count}</b>${max ? ` / ${max}` : ""}명</p>
+      </div>
+      ${peopleHTML(G, Object.keys(players))}
+      <details class="help" open><summary>규칙</summary>${RULES_HTML}</details>
+    </div></div>`;
+  }
+
+  if (!inSeat()) {
+    if (S === "end") return `<div class="center"><div class="card"><div class="intro"><p class="big">⏳</p><h2>다음 판을 기다려요</h2>
+      <p>진행자가 다음 판을 시작하면 함께해요.</p></div>${resultHTML(G)}</div></div>`;
+    return `<div class="center"><div class="card"><div class="intro"><p class="big">👀</p><h2>게임이 진행 중이에요</h2>
+      <p>이번 판에는 자리가 없어요. 이번 판이 끝나면 함께할 수 있어요.</p></div></div></div>`;
+  }
+
+  const TB = G.deadline ? `<div class="tbar"><i class="js-bar"></i></div>` : "";
+  const cat = G.cat ? `${G.cat.e} ${esc(G.cat.name)}` : "";
+  let html = "";
+
+  if (S === "end") {
+    const won = G.winner && ((G.winner === "liar") === (G.result?.liar === me.key));
+    html += `<div class="banner win-${G.winner || "citizen"}">${G.winner === "liar" ? "🤥 라이어 승리!" : G.winner === "citizen" ? "🎉 시민 승리!" : "🚪 무효 판"}
+      <small>${G.winner ? (won ? `이겼어요! ${G.gain?.[me.key] ? `+${G.gain[me.key]}점` : ""}` : "아쉽게 졌어요.") : "점수 변동 없이 끝났어요."}</small></div>`;
+    html += resultHTML(G);
+  } else {
+    const mine = G.speaker === me.key;
+    const title = {
+      word: "🤫 제시어 확인", talk: mine ? "💬 내 차례예요!" : `💬 ${nameOf(G.speaker)}님 차례`, discuss: "🗣️ 자유 토론",
+      vote: G.cands ? "🗳️ 동점! 다시 투표" : "🗳️ 투표", guess: "🤔 라이어의 마지막 기회",
+    }[S];
+    const sub = {
+      word: "다른 사람이 화면을 보지 않게 조심하세요!",
+      talk: mine ? "제시어를 한 마디로 설명해 주세요" : "설명을 잘 듣고 라이어를 찾아봐요",
+      discuss: "누가 라이어 같은지 이야기해 봐요", vote: "라이어라고 생각하는 사람을 골라요",
+      guess: `${nameOf(G.accused)}님이 라이어였어요! 제시어를 맞히면 라이어가 이겨요`,
+    }[S];
+    html += `<div class="banner ${mine || (S === "guess" && G.accused === me.key) ? "act" : ""}">${title}<span class="js-left"></span><small>카테고리 ${cat} · ${sub}</small>${TB}</div>`;
+    html += wordCard();
+    html += phaseHTML(S);
+  }
+
+  if (S !== "end") html += peopleHTML(G, G.order?.length ? G.order.filter((p) => seats().includes(p)) : seats());
+  const lg = (G.log || []).slice(-5).reverse();
+  if (lg.length) html += `<ul class="log">${lg.map((e) => `<li>${logText(e, N)}</li>`).join("")}</ul>`;
+  html += `<details class="help"><summary>규칙 보기</summary>${RULES_HTML}</details>`;
+  return html;
+}
+
+function wordCard() {
+  if (infoErr) return `<p class="err" style="text-align:center">${esc(infoErr)}</p>`;
+  if (!info) return `<div class="wordcard"><span class="hid">제시어 불러오는 중…</span></div>`;
+  const G = g();
+  if (!showWord) return `<button class="wordcard" data-act="word"><span class="hid">🔒 눌러서 <b>내 제시어</b> 보기</span></button>`;
+  if (info.liar) return `<button class="wordcard open liar" data-act="word">
+    <div class="cat">카테고리 ${G.cat?.e || ""} ${esc(G.cat?.name || "")}</div>
+    <div class="w">🤥 당신은 라이어!</div>
+    <p>제시어를 몰라요. 다른 사람의 설명을 듣고 아는 척하면서 제시어를 알아내세요.</p>
+    <div class="tap">눌러서 숨기기</div></button>`;
+  return `<button class="wordcard open" data-act="word">
+    <div class="cat">카테고리 ${G.cat?.e || ""} ${esc(G.cat?.name || "")}</div>
+    <div class="w">${esc(info.word)}</div>
+    <p>라이어가 눈치채지 못하게, 하지만 너무 애매하지 않게 설명해요.</p>
+    <div class="tap">눌러서 숨기기</div></button>`;
+}
+
+const progress = (G) => (G.need > 1 ? `<p class="hint">${G.cnt || 0} / ${G.need}명 완료</p>` : "");
+
+function phaseHTML(S) {
+  const G = g(), mine = myPick(), dis = pending ? "disabled" : "";
+  if (S === "word") {
+    return `<button class="btn mint bigbtn" data-act="pick" data-t="ok" ${dis || (mine === "ok" ? "disabled" : "")}>${mine === "ok" ? "✅ 확인했어요 · 다른 사람을 기다리는 중" : "✅ 제시어를 확인했어요"}</button>${progress(G)}`;
+  }
+  if (S === "talk") {
+    let html = "";
+    if (G.speaker === me.key) {
+      html += G.opts?.typed === false
+        ? `<p class="hint">제시어를 <b>소리 내어 한 마디</b>로 설명하고 버튼을 눌러요.</p><button class="btn mint bigbtn" data-act="pick" data-t="done" ${dis}>🎤 다 말했어요</button>`
+        : `<form class="say-form" id="hintForm"><div class="row2"><input class="field" id="hint" maxlength="${HINT_MAX}" autocomplete="off" placeholder="한 마디로 설명하기" ${dis}>
+            <button class="btn mint" ${dis}>보내기</button></div><small>${HINT_MAX}자까지 · 제시어를 그대로 쓰면 안 돼요</small></form>`;
+    }
+    return html + hintsHTML(G);
+  }
+  if (S === "discuss") return hintsHTML(G) + `<p class="hint">토론이 끝나면 투표를 해요.</p>`;
+  if (S === "vote") {
+    const ts = voteTargets(G, me.key);
+    return `<p class="hint">${mine ? `<b>${nameOf(mine)}</b>님에게 투표했어요. 마감 전까지 바꿀 수 있어요.` : G.cands ? `동점자 중에서 골라 주세요.` : "누가 라이어일까요?"}</p>
+      <div class="pick">${ts.map((t) => `<button data-act="pick" data-t="${esc(t)}" class="${t === mine ? "sel" : ""}" ${dis}>${nameOf(t)}</button>`).join("")}</div>
+      ${progress(G)}${hintsHTML(G)}`;
+  }
+  if (S === "guess") {
+    if (G.accused !== me.key) return `<div class="news"><div>🤥 라이어 ${N(G.accused)}님이 제시어를 고르는 중이에요…</div><small>투표: ${tallyText(G.tally, N)}</small></div>${hintsHTML(G)}`;
+    return `<p class="hint">들켰어요! 하지만 <b>제시어를 맞히면</b> 이겨요. 아래에서 골라 주세요.${G.opts?.mode === "fool" ? " (바보 모드라 내 단어가 제시어가 아니었어요)" : ""}</p>
+      <div class="pick words">${(G.choices || []).map((w) => `<button data-act="pick" data-t="${esc(w)}" class="${w === mine ? "sel" : ""}" ${dis || (mine ? "disabled" : "")}>${esc(w)}</button>`).join("")}</div>${hintsHTML(G)}`;
+  }
+  return "";
+}
+
+function resultHTML(G) {
+  const r = G.result || {};
+  let html = `<div class="news"><div>${outcomeText(G.outcome, r.liar, N)}</div>`;
+  if (G.outcome !== "void") {
+    html += `<div><small>제시어</small><div class="ans">${esc(r.word)}</div></div>`;
+    if (r.fake) html += `<div><small>라이어가 받은 단어 (바보 모드)</small><div class="ans liar">${esc(r.fake)}</div></div>`;
+    if (r.guess) html += `<small>라이어의 답: <b>${esc(r.guess)}</b> ${r.guess === r.word ? "⭕" : "❌"}</small>`;
+  }
+  if (G.tally) html += `<small>투표: ${tallyText(G.tally, N)}</small>`;
+  html += `</div>`;
+  html += hintsHTML(G);
+  const ids = [...new Set([...seats(), ...Object.keys(G.scores || {})])].filter((p) => players[p]);
+  ids.sort((a, b) => (G.scores?.[b] || 0) - (G.scores?.[a] || 0));
+  if (ids.length) html += `<ul class="score">${ids.map((p, i) => `<li class="${me && p === me.key ? "mine" : ""}"><span class="rk">${i + 1}</span><span class="nm">${p === r.liar ? "🤥 " : ""}${nameOf(p)}</span>
+    <span class="gn">${G.gain?.[p] ? `+${G.gain[p]}` : ""}</span><span class="pt">${G.scores?.[p] || 0}점</span></li>`).join("")}</ul>`;
+  return html;
+}
+</script>
+</body>
+</html>
