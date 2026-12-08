@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="국기 10개를 세 번씩 보고, 25개 중에서 본 국기 5개를 찾아내는 기억력 게임">
+<title>국기 기억하기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="../ox/style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 12px 32px}
+.card{width:100%;max-width:520px}
+.join{display:grid;gap:12px;text-align:left}
+.join .btn{width:100%;padding:14px}
+.play{width:100%;display:flex;flex-direction:column;align-items:center}
+.hud{width:min(640px,100%);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-height:34px}
+.hud .phase{font-weight:900;font-size:clamp(15px,4vw,19px);white-space:nowrap}
+.hud .phase.show{color:var(--gold)}
+.hud .phase.find{color:var(--mint)}
+.hud .phase.end{color:var(--pink)}
+.hud .right{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;white-space:nowrap}
+.hud .right b{color:var(--fg)}
+.hud .time{font:900 20px var(--display);color:var(--fg);min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.pbar{width:min(640px,100%);height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.pbar i{display:block;height:100%;width:0;background:var(--gold)}
+.msg{min-height:28px;margin:14px 0 0;text-align:center;color:var(--muted);font-size:15px}
+.msg b{color:var(--mint)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.sub{margin:22px 0 8px;color:var(--muted);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Flag<span>Memory</span></h1>
+  <span class="me" id="me"></span>
+</header>
+<main>
+  <div class="card" id="card" aria-live="polite"></div>
+  <div class="play hidden" id="play">
+    <div class="hud">
+      <span class="phase" id="phase"></span>
+      <span class="right"><span id="cnt"></span><span class="time" id="time"></span></span>
+    </div>
+    <div class="pbar"><i id="pbar"></i></div>
+    <div class="big hidden" id="big"><img id="pic" alt="" draggable="false"><span class="count hidden" id="count"></span></div>
+    <div class="grid25 hidden" id="grid"></div>
+    <p class="msg" id="msg"></p>
+    <div class="acts" id="acts"></div>
+    <p class="sub hidden" id="stripLbl">보여 준 국기 10개 <span class="k ok">●</span> 문제로 나온 국기</p>
+    <div class="strip hidden" id="strip"></div>
+  </div>
+</main>
+
+<script type="module">
+import { db, configured, serverNow, cleanName, randomId, esc, store, SETUP_HTML } from "../ox/common.js";
+import { ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { FLAGS, NAME, PICK, ANS, src, sample, makeRound, validGame, slotAt, score, preload } from "./flags.js";
+
+const $ = (id) => document.getElementById(id);
+const QS = new URLSearchParams(location.search);
+const LOCAL = QS.has("local") || QS.has("solo");     // 이 기기에서 혼자 하기
+const ME_KEY = "flag_me", PROG_KEY = "flag_prog";
+
+const now_ = () => (LOCAL ? Date.now() : serverNow());
+let me = LOCAL ? { id: "local", name: "" } : store.get(ME_KEY);
+let G = null;
+let gameLoaded = LOCAL;
+let ready = null;        // 그림을 다 불러온 판의 rk
+let picks = [], sent = false, sentMs = 0;
+let lastPhase = null, lastRk = null, lastSlot = null;
+
+// ── 진행 상황 저장·보고
+function resetProgress() {
+  picks = []; sent = false; sentMs = 0;
+  const p = LOCAL ? null : store.get(PROG_KEY);
+  if (p && G && p.rk === G.rk) { picks = (p.picks || []).filter((c) => G.grid.includes(c)).slice(0, ANS); sent = !!p.sent; sentMs = +p.ms || 0; }
+}
+function report() {
+  if (LOCAL || !me || !db) return;
+  if (G) store.set(PROG_KEY, { rk: G.rk, picks, sent, ms: sentMs });
+  set(ref(db, "flag/players/" + me.id), { name: me.name, rk: G?.rk || "", picks: picks.join(","), sent, ms: sentMs }).catch(() => {});
+}
+
+// ── 지금 어떤 단계인지
+function phase() {
+  if (!me) return "join";
+  if (!gameLoaded) return "connect";
+  if (!G) return "wait";
+  if (ready !== G.rk) return "loading";
+  if (G.status === "reveal") return "reveal";
+  const t = now_();
+  if (t < G.startAt) return "ready";
+  if (t < G.showEnd) return "show";
+  if (sent) return "sent";
+  if (G.endAt && t >= G.endAt) return "timeup";
+  return "find";
+}
+const PLAY = ["ready", "show", "find", "sent", "timeup", "reveal"];
+
+function tiles(ph) {
+  const rev = ph === "reveal";
+  $("grid").innerHTML = G.grid.map((c) => {
+    const picked = picks.includes(c), ans = G.ans.includes(c);
+    const cls = rev ? (picked && ans ? "ok" : picked ? "no" : ans ? "miss" : "dim") : picked ? "sel" : "";
+    const mk = rev ? (picked && ans ? "✓" : picked ? "✕" : ans ? "!" : "") : picked ? picks.indexOf(c) + 1 : "";
+    return `<button type="button" class="tile ${cls}" data-c="${c}" ${ph === "find" ? "" : "disabled"} aria-pressed="${picked}" aria-label="${rev ? NAME[c] : "국기"}${picked ? " (고름)" : ""}">` +
+      (mk !== "" ? `<span class="mk">${mk}</span>` : "") +
+      `<img class="fl" src="${src(c)}" alt="" draggable="false">` +
+      (rev ? `<span class="nm">${esc(NAME[c])}</span>` : "") + `</button>`;
+  }).join("");
+}
+
+function render() {
+  const ph = phase();
+  const rkChanged = (G?.rk || null) !== lastRk;
+  if (rkChanged) { lastRk = G?.rk || null; resetProgress(); if (G) report(); }
+  const changed = ph !== lastPhase || rkChanged;
+  lastPhase = ph;
+
+  const inPlay = PLAY.includes(ph);
+  $("play").classList.toggle("hidden", !inPlay);
+  $("card").classList.toggle("hidden", inPlay);
+  $("me").innerHTML = me && me.name ? `<b>${esc(me.name)}</b> 님` : LOCAL ? "혼자 하기" : "";
+
+  if (!inPlay) {
+    if (!changed) return;
+    $("card").innerHTML =
+      ph === "join" ? `
+        <div class="intro"><p class="big">🌍🚩</p><h2>국기 기억하기</h2>
+        <p>국기 ${PICK}개가 2초씩 세 번 지나가요.<br>잘 기억했다가 25개 중에서 본 국기 ${ANS}개를 찾아 주세요!</p></div>
+        <form class="join" id="join" autocomplete="off">
+          <input class="field" id="name" placeholder="이름" maxlength="20" aria-label="이름">
+          <button class="btn" id="joinBtn">입장하기</button>
+          <p class="err" id="err"></p>
+        </form>
+        <p style="text-align:center;margin-top:18px"><a href="?solo" style="color:var(--muted);font-size:14px">혼자 연습하기 →</a></p>` :
+      ph === "connect" ? `<div class="intro"><p class="big">⏳</p><p>연결하는 중…</p></div>` :
+      ph === "wait" ? `<div class="intro"><p class="big">🌍</p><h2>곧 시작해요</h2><p>진행자가 국기를 고르고 있어요.<br>시작하면 이 화면에 바로 나타나요.</p></div>` :
+      `<div class="intro"><p class="big">⏳</p><p>국기를 불러오는 중…</p></div>`;
+    return;
+  }
+
+  if (changed) {
+    const showing = ph === "ready" || ph === "show";
+    $("big").classList.toggle("hidden", !showing);
+    $("grid").classList.toggle("hidden", showing);
+    $("count").classList.toggle("hidden", ph !== "ready");
+    $("pic").classList.toggle("hidden", ph === "ready");
+    lastSlot = null;
+    if (!showing) tiles(ph);
+    const P = $("phase");
+    P.className = "phase " + (showing ? "show" : ph === "find" || ph === "sent" ? "find" : "end");
+    P.textContent = { ready: "준비…", show: "👀 국기를 잘 기억하세요!", find: `🔍 본 국기 ${ANS}개를 고르세요`, sent: "✅ 제출했어요", timeup: "⏰ 시간 끝!", reveal: "정답 공개" }[ph];
+    const got = score(G, picks);
+    $("msg").innerHTML =
+      ph === "ready" ? `국기 ${G.shown.length}개가 ${G.slot / 1000}초씩, ${G.reps}번 지나가요.` :
+      ph === "show" ? "" :
+      ph === "find" ? `아까 본 국기를 ${ANS}개 골라 주세요. 다시 누르면 취소돼요.` :
+      ph === "sent" ? (LOCAL ? "" : "정답 공개를 기다려 주세요.") :
+      ph === "timeup" ? `시간이 끝났어요. 정답 공개를 기다려 주세요.` :
+      `${ANS}개 중 <b>${got}개</b>를 맞혔어요${got === ANS ? " 🎉" : ""}.<br><span class="k ok">●</span> 맞힘 <span class="k no">●</span> 틀림 <span class="k miss">●</span> 놓친 정답`;
+    $("acts").innerHTML =
+      (ph === "find" ? `<button class="btn" id="send" ${picks.length === ANS ? "" : "disabled"}>제출하기</button>` : "") +
+      (LOCAL && ph === "reveal" ? `<button class="btn sm" id="again">다시 하기</button>` : "");
+    const rev = ph === "reveal";
+    $("stripLbl").classList.toggle("hidden", !rev);
+    $("strip").classList.toggle("hidden", !rev);
+    $("strip").innerHTML = rev ? G.shown.map((c) => `<figure class="${G.ans.includes(c) ? "ans" : ""}"><img class="fl" src="${src(c)}" alt="">${esc(NAME[c])}</figure>`).join("") : "";
+  }
+  tick();
+}
+
+function tick() {
+  const ph = lastPhase, now = now_();
+  if (!G || !PLAY.includes(ph)) return;
+  let t = "", bar = 0, cnt = "";
+  if (ph === "ready") { t = Math.ceil((G.startAt - now) / 1000); $("count").textContent = Math.max(1, t); }
+  else if (ph === "show") {
+    const s = slotAt(G, now);
+    t = Math.ceil((G.showEnd - now) / 1000);
+    bar = (now - G.startAt) / (G.showEnd - G.startAt);
+    cnt = `${s.round}회차 · <b>${s.k}</b> / ${G.shown.length}`;
+    const key = s.blank ? "-" : s.code;
+    if (key !== lastSlot) {
+      lastSlot = key;
+      if (!s.blank) $("pic").src = src(s.code);
+      $("pic").classList.toggle("off", s.blank);
+    }
+  }
+  else if (ph === "find") {
+    if (G.endAt) { t = Math.ceil((G.endAt - now) / 1000); bar = (G.endAt - now) / (G.endAt - G.showEnd); }
+    else t = Math.floor((now - G.showEnd) / 1000);
+    cnt = `고름 <b>${picks.length}</b> / ${ANS}`;
+  }
+  $("time").textContent = t === "" ? "" : Math.max(0, t);
+  $("cnt").innerHTML = cnt;
+  $("pbar").style.width = Math.max(0, Math.min(1, bar)) * 100 + "%";
+  $("pbar").style.background = ph === "find" ? "var(--mint)" : "";
+}
+
+// 시간이 끝났는데 제출을 안 했으면 고른 것까지 낸다
+function autoSend() {
+  if (!G || sent || G.status === "reveal" || !G.endAt || now_() < G.endAt) return;
+  sent = true; sentMs = 0;
+  if (LOCAL) G.status = "reveal";
+  report();
+}
+setInterval(() => { autoSend(); if (phase() !== lastPhase) render(); else tick(); }, 50);
+
+// ── 고르기·제출
+$("grid").addEventListener("click", (e) => {
+  const b = e.target.closest(".tile");
+  if (!b || phase() !== "find") return;
+  const c = b.dataset.c, i = picks.indexOf(c);
+  if (i >= 0) picks.splice(i, 1);
+  else if (picks.length < ANS) picks.push(c);
+  else return;
+  tiles("find");
+  $("send").disabled = picks.length !== ANS;
+  report();
+  tick();
+});
+$("acts").addEventListener("click", (e) => {
+  if (e.target.id === "send") {
+    if (phase() !== "find" || picks.length !== ANS) return;
+    sent = true; sentMs = Math.max(1, now_() - G.showEnd);
+    if (LOCAL) G.status = "reveal";
+    report();
+    render();
+  }
+  if (e.target.id === "again") startLocal();
+});
+$("card").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = cleanName($("name").value);
+  if (!name) { $("err").textContent = "이름을 입력해 주세요."; return; }
+  me = { id: randomId(), name: name.slice(0, 20) };
+  store.set(ME_KEY, me);
+  watchMe();
+  render();
+});
+
+// 내 이름을 명단에 올린다. 관리자가 명단을 비우면 다시 올린다.
+function watchMe() {
+  onValue(ref(db, "flag/players/" + me.id), (s) => { if (!s.exists()) report(); });
+}
+
+function load(g) {
+  G = g;
+  if (G && ready !== G.rk) {
+    const rk = G.rk;
+    preload([...new Set([...G.seq, ...G.grid])]).then(() => { if (G?.rk === rk) { ready = rk; render(); } });
+  }
+  lastPhase = null;
+  render();
+}
+
+// ── 혼자 하기: 관리자가 고른 국기(?local) 또는 무작위 10개(?solo)
+function startLocal() {
+  const v = QS.has("local") ? store.get("flag_local") : null;
+  const shown = Array.isArray(v?.shown) && v.shown.length === PICK ? v.shown : sample(FLAGS.map((f) => f.c), PICK);
+  const reps = v?.reps || 3, slot = v?.slot || 2000;
+  load(validGame({ rk: "local-" + Date.now(), status: "play", startAt: Date.now() + 3000, slot, limit: v?.limit || 0, shown, ...makeRound(shown, reps) }));
+}
+
+if (LOCAL) startLocal();
+else if (!configured) { $("card").innerHTML = SETUP_HTML; }
+else {
+  onValue(ref(db, "flag/game"), (s) => { gameLoaded = true; load(validGame(s.val())); },
+    () => { gameLoaded = true; load(null); });
+  if (me) watchMe();
+  render();
+}
+</script>
+</body>
+</html>
