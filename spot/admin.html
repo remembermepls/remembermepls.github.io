@@ -62,6 +62,7 @@ tr.done td{color:var(--mint)}
       <input type="file" id="file" accept="image/*">
     </label>
     <div class="opts">
+      <label>난이도 <select id="level"><option value="easy">쉬움<option value="normal" selected>보통<option value="hard">어려움</select></label>
       <label>바뀌는 곳 <select id="n"><option>3<option>4<option selected>5<option>6<option>7</select></label>
       <label>원본 공개 <select id="showSec"><option value="10">10초<option value="15">15초<option value="20" selected>20초<option value="30">30초<option value="45">45초<option value="60">60초</select></label>
       <label>찾는 시간 <select id="limit"><option value="0" selected>제한 없음<option value="30">30초<option value="60">60초<option value="90">90초<option value="120">2분<option value="180">3분</select></label>
@@ -106,7 +107,7 @@ tr.done td{color:var(--mint)}
 <script type="module">
 import { db, configured, serverNow, randomId, esc } from "../ox/common.js";
 import { ref, onValue, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { loadImage, makeRound, isJpeg, FX_NAME } from "./spot.js";
+import { loadImage, makeRound, isJpeg, FX_NAME, SWAP_MS } from "./spot.js";
 
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
@@ -132,12 +133,13 @@ async function pick(file) {
 }
 function reroll() {
   if (!src) return;
-  round = makeRound(src, +$("n").value);
+  round = makeRound(src, +$("n").value, $("level").value);
   showRound();
   buttons();
 }
 $("file").addEventListener("change", (e) => { pick(e.target.files[0]); e.target.value = ""; });
 $("n").addEventListener("change", reroll);
+$("level").addEventListener("change", reroll);
 $("reroll").addEventListener("click", reroll);
 $("marks").addEventListener("change", showRound);
 const drop = $("drop");
@@ -207,7 +209,7 @@ $("start").addEventListener("click", () => run(async () => {
   await set(ref(db, "spot/game"), {
     rk, status: "play", w: r.w, h: r.h,
     spots: r.spots.map(({ x, y, r }) => ({ x, y, r })),
-    startAt, showUntil, endAt: limit ? showUntil + limit * 1000 : 0,
+    startAt, showUntil, endAt: limit ? showUntil + SWAP_MS + limit * 1000 : 0,
   });
 }));
 $("reveal").addEventListener("click", () => run(() => update(ref(db, "spot/game"), { status: "reveal" })));
@@ -238,7 +240,7 @@ function tick() {
     else if (now < game.showUntil) { name = "👀 원본 공개 중"; t = Math.ceil((game.showUntil - now) / 1000); info = "초 뒤에 그림이 바뀌어요."; }
     else if (game.endAt && now >= game.endAt) { name = "⏰ 시간 끝"; info = "정답 공개를 눌러 주세요."; }
     else if (game.endAt) { name = `🔍 ${n}군데 찾는 중`; t = Math.ceil((game.endAt - now) / 1000); info = "초 남음"; }
-    else { name = `🔍 ${n}군데 찾는 중`; t = Math.floor((now - game.showUntil) / 1000); info = "초 지남"; }
+    else { name = `🔍 ${n}군데 찾는 중`; t = Math.max(0, Math.floor((now - game.showUntil - SWAP_MS) / 1000)); info = "초 지남"; }
   }
   $("stName").textContent = name; $("stTime").textContent = t; $("stInfo").textContent = info;
 }

@@ -3,9 +3,18 @@
 
 export const MAX_SIDE = 960;     // 그림의 긴 변을 이 크기로 줄여서 보낸다
 export const NEED = 0.7;         // 바뀐 곳의 이만큼이 동그라미 안에 들어와야 정답
-export const TAP_R = 0.11;       // 톡 눌렀을 때 동그라미 반지름 (짧은 변 대비)
-export const MAX_R = 0.18;       // 끌어서 그릴 수 있는 가장 큰 반지름
-export const MIN_R = 0.04;
+export const TAP_K = 1.5;        // 톡 눌렀을 때 동그라미 반지름 (바뀐 곳 평균 반지름의 배수)
+export const MAX_K = 2.2;        // 끌어서 그릴 수 있는 가장 큰 반지름
+export const MIN_K = 0.7;
+export const SWAP_MS = 1200;     // 원본과 바뀐 그림 사이에 화면을 가리는 시간 (바로 바꾸면 깜빡임으로 티가 난다)
+
+// 난이도: 바뀌는 곳의 크기(짧은 변 대비)와 바뀌는 정도
+export const LEVELS = {
+  easy:   { r: [0.06, 0.09],   hue: [110, 250], dark: 0.45, light: 0.55, zoom: 1.5,  see: 24 },
+  normal: { r: [0.04, 0.058],  hue: [55, 100],  dark: 0.62, light: 0.38, zoom: 1.35, see: 18 },
+  hard:   { r: [0.028, 0.042], hue: [35, 60],   dark: 0.74, light: 0.26, zoom: 1.25, see: 13 },
+};
+let L = LEVELS.normal;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const shuffle = (a) => {
@@ -57,7 +66,7 @@ function pickSpots(o, w, h, n) {
   }
   const pad = m * 0.02, cands = [];
   for (let k = 0; k < 500; k++) {
-    const r = m * rand(0.06, 0.09);
+    const r = m * rand(L.r[0], L.r[1]);
     const x = rand(r + pad, w - r - pad), y = rand(r + pad, h - r - pad);
     let s = 0, s2 = 0, c = 0;
     const q = r * 0.8;
@@ -120,7 +129,7 @@ function visible(o, out, w, s) {
       c++;
     }
     total++;
-    if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])) / c > 24) strong++;
+    if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])) / c > L.see) strong++;
   }
   return strong / total >= 0.35;
 }
@@ -135,7 +144,7 @@ function variants(o, w, h, s, name) {
     (x, y, dx, dy) => S(s.x - dx, s.y - dy),
     (x, y, dx, dy) => S(s.x - dy, s.y + dx),
   ];
-  if (name === "zoom") return [(x, y, dx, dy) => S(s.x + dx / 1.5, s.y + dy / 1.5)];
+  if (name === "zoom") return [(x, y, dx, dy) => S(s.x + dx / L.zoom, s.y + dy / L.zoom)];
   if (name === "clone") {          // 근처의 다른 부분으로 덮는다 (물건이 사라지거나 생긴다)
     const list = [];
     for (let k = 0; k < 8; k++) {
@@ -147,7 +156,7 @@ function variants(o, w, h, s, name) {
     return list;
   }
   if (name === "hue") {            // 색 바꾸기
-    const t = rand(110, 250) * Math.PI / 180, c = Math.cos(t), n = Math.sin(t);
+    const t = rand(L.hue[0], L.hue[1]) * (Math.random() < 0.5 ? -1 : 1) * Math.PI / 180, c = Math.cos(t), n = Math.sin(t);
     const M = [
       .213 + c * .787 - n * .213, .715 - c * .715 - n * .715, .072 - c * .072 + n * .928,
       .213 - c * .213 + n * .143, .715 + c * .285 + n * .140, .072 - c * .072 - n * .283,
@@ -165,7 +174,7 @@ function variants(o, w, h, s, name) {
   }
   const dark = lum / cnt > 120;
   return [(x, y, dx, dy, i) => {
-    for (let k = 0; k < 3; k++) px[k] = dark ? o[i + k] * 0.45 : o[i + k] + (255 - o[i + k]) * 0.55;
+    for (let k = 0; k < 3; k++) px[k] = dark ? o[i + k] * L.dark : o[i + k] + (255 - o[i + k]) * L.light;
   }];
 }
 
@@ -184,7 +193,8 @@ function change(o, out, w, h, s, order) {
 export const FX_NAME = { flip: "뒤집기", rot: "돌리기", zoom: "확대", clone: "덮어쓰기", hue: "색 바꾸기", tone: "밝기 바꾸기" };
 
 // 캔버스 → 한 판 { w, h, spots:[{x,y,r,fx}], orig, mod } (orig·mod는 JPEG data URL)
-export function makeRound(cv, n = 5) {
+export function makeRound(cv, n = 5, level = "normal") {
+  L = LEVELS[level] || LEVELS.normal;
   const w = cv.width, h = cv.height;
   const o = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
   const out = new Uint8ClampedArray(o);
