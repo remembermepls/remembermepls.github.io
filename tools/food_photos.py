@@ -208,8 +208,17 @@ def api(params):
     return CACHE[url]
 
 
-def get(url):
-    return fetch(url, 60)
+def download(orig):
+    """위키미디어가 미리 만들어 두는 표준 크기(1280px)로 받는다. 다른 크기를 달라고 하면 아주 오래 기다리게 한다.
+    원본이 그보다 작아서 표준 크기가 없으면 원본을 받는다."""
+    m = re.match(r"(https://upload\.wikimedia\.org/wikipedia/[^/]+)/(.+/)([^/]+)$", orig)
+    if m and re.search(r"\.(jpe?g|png)$", m.group(3), re.I):
+        try:
+            return fetch(f"{m.group(1)}/thumb/{m.group(2)}{m.group(3)}/1280px-{m.group(3)}", 60)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                raise
+    return fetch(orig, 120)
 
 
 def lead_images(titles):
@@ -251,7 +260,7 @@ def file_info(files):
             md = ii.get("extmetadata", {})
             val = lambda key: (md.get(key) or {}).get("value", "")
             info[back.get(p["title"], p["title"])] = {
-                "thumb": ii.get("thumburl") or ii["url"],
+                "orig": ii["url"].split("?")[0],
                 "page": ii.get("descriptionurl", ""),
                 "mime": ii.get("mime", ""),
                 "author": clean(val("Artist")) or "작성자 미상",
@@ -290,7 +299,7 @@ def main():
         big, small = OUT / "img" / f"{fid}.jpg", OUT / "img" / "t" / f"{fid}.jpg"
         if force or not big.exists():
             print(f"{fid} {it['n']} ← {it['file']} ({fi['license']})")
-            sq = square(get(fi["thumb"]), SIZE)
+            sq = square(download(fi["orig"]), SIZE)
             sq.save(big, "JPEG", quality=80, optimize=True, progressive=True)
             sq.resize((THUMB, THUMB), Image.LANCZOS).save(small, "JPEG", quality=78, optimize=True)
             time.sleep(1)
