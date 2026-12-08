@@ -240,10 +240,15 @@ window.parseMsg = raw => {
 };
 
 // 힌트는 두 단계. 관리자가 힌트 버튼을 누를 때마다 하나씩 공개된다.
-//   영화: 1) 장르  2) 개봉 연도      노래: 1) 발매 연도  2) 가수
-window.hintsOf = m => (m.type === "song"
+//   영화: 1) 장르  2) 개봉 연도      노래: 1) 발매 연도  2) 가수      CCM: 1) 주제  2) 가사 한 소절
+window.hintsOf = m => (m.genre === "ccm"
+  ? [{ name: "주제", text: `주제: ${m.theme}` }, { name: "가사", text: `가사: "${m.line}…"` }]
+  : m.type === "song"
   ? [{ name: "연도", text: `${m.year}년에 나온 노래` }, { name: "가수", text: `가수: ${m.artist}` }]
   : [{ name: "장르", text: `장르: ${m.genre}` }, { name: "연도", text: `${m.year}년 개봉` }]);
+
+// 정답 아래 작은 글씨: 노래는 "가수 · 연도", CCM은 "분류 · 부른 사람"
+window.songBy = m => (m.genre === "ccm" ? `${m.cat}${m.artist ? " · " + m.artist : ""}` : `${m.artist} · ${m.year}`);
 
 // 현재 상태(가장 최근 문제, 힌트·정답 공개 여부)를 지난 메시지들로부터 계산.
 window.reduceState = (state, msg) => {

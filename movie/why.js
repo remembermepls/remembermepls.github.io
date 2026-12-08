@@ -523,7 +523,8 @@ window.WHY_SONG = {
 
 // 문제의 이모지와 해석을 짝지어 [[이모지, 뜻], ...] 로 돌려준다. 해석이 없거나 개수가 안 맞으면 빈 배열.
 window.whyParts = (m) => {
-  const w = m.type === "song" ? window.WHY_SONG[`${m.title} - ${m.artist}`] : window.WHY[m.title];
+  // CCM은 해석을 ccm.js 의 문제에 직접 담고 있다
+  const w = m.why || (m.type === "song" ? window.WHY_SONG[`${m.title} - ${m.artist}`] : window.WHY[m.title]);
   if (!w) return [];
   let es;
   try { es = [...new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(m.emoji)].map((x) => x.segment); }
