@@ -6,7 +6,7 @@ export const NEED = 0.7;         // 바뀐 곳의 이만큼이 동그라미 안�
 export const TAP_K = 1.5;        // 톡 눌렀을 때 동그라미 반지름 (바뀐 곳 평균 반지름의 배수)
 export const MAX_K = 2.2;        // 끌어서 그릴 수 있는 가장 큰 반지름
 export const MIN_K = 0.7;
-export const SWAP_MS = 1200;     // 원본과 바뀐 그림 사이에 화면을 가리는 시간 (바로 바꾸면 깜빡임으로 티가 난다)
+export const SWAP_MS = 3000;     // 원본 공개 뒤 검정 화면을 보여 주는 시간 (바로 바꾸면 깜빡임으로 티가 난다)
 
 // 난이도: 바뀌는 곳의 크기(짧은 변 대비)와 바뀌는 정도
 export const LEVELS = {

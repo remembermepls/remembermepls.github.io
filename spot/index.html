@@ -179,14 +179,16 @@ function render() {
     $("svg").style.setProperty("--sw", Math.max(4, Math.min(G.w, G.h) * 0.012));
     if (ph !== "find") { drag?.el.remove(); drag = null; }
     $("cover").classList.toggle("hidden", ph !== "ready" && ph !== "swap");
+    $("cover").classList.toggle("black", ph === "swap");
     $("stage").classList.toggle("can", ph === "find");
     $("dots").innerHTML = G.spots.map((_, i) => `<i class="${found.has(i) ? "on" : ""}"></i>`).join("");
     $("dots").style.visibility = ph === "ready" || ph === "show" || ph === "swap" ? "hidden" : "";
     const P = $("phase");
     P.className = "phase " + (ph === "show" || ph === "ready" || ph === "swap" ? "show" : ph === "find" || ph === "done" ? "find" : "end");
-    P.textContent = { ready: "준비…", swap: "그림이 바뀌는 중…", show: "👀 원본을 잘 기억하세요!", find: `🔍 바뀐 곳 ${G.spots.length}군데를 찾으세요`, done: "🎉 다 찾았어요!", timeup: "⏰ 시간 끝!", reveal: "정답 공개" }[ph];
+    P.textContent = { ready: "준비…", swap: "⬛ 곧 문제가 나와요", show: "👀 원본을 잘 기억하세요!", find: `🔍 바뀐 곳 ${G.spots.length}군데를 찾으세요`, done: "🎉 다 찾았어요!", timeup: "⏰ 시간 끝!", reveal: "정답 공개" }[ph];
     $("msg").innerHTML =
       ph === "show" ? "잠시 뒤 그림의 일부가 바뀌어요." :
+      ph === "swap" ? "무엇이 바뀌었을지 떠올려 보세요!" :
       ph === "find" ? "바뀐 곳을 톡 누르거나, 끌어서 동그라미를 그려 주세요." :
       ph === "done" ? `<b>${(doneMs / 1000).toFixed(1)}초</b> 만에 ${G.spots.length}군데를 모두 찾았어요! (실수 ${miss}번)` :
       ph === "timeup" ? `${G.spots.length}군데 중 <b>${found.size}군데</b>를 찾았어요. 정답 공개를 기다려 주세요.` :
@@ -209,7 +211,7 @@ function tick() {
   if (!G || !["ready", "show", "swap", "find", "done", "timeup", "reveal"].includes(ph)) return;
   let t = "", bar = 0;
   if (ph === "ready") { t = Math.ceil((G.startAt - now) / 1000); $("cover").textContent = t; }
-  else if (ph === "swap") $("cover").textContent = "🔄";
+  else if (ph === "swap") { t = Math.ceil((G.showUntil + SWAP_MS - now) / 1000); $("cover").textContent = ""; }
   else if (ph === "show") { t = Math.ceil((G.showUntil - now) / 1000); bar = (G.showUntil - now) / (G.showUntil - G.startAt); }
   else if (ph === "find") {
     if (G.endAt) { t = Math.ceil((G.endAt - now) / 1000); bar = (G.endAt - now) / (G.endAt - G.showUntil - SWAP_MS); }

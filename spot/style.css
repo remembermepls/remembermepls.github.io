@@ -15,6 +15,7 @@
 @keyframes bad{0%,30%{opacity:1}100%{opacity:0}}
 @keyframes okpop{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
 .cover{position:absolute;inset:0;display:grid;place-items:center;background:var(--panel);font:900 clamp(64px,22vw,140px) var(--display);color:var(--gold)}
+.cover.black{background:#000}
 .k.ok{color:var(--mint)}
 .k.left{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.stage .pop{animation:none}}
