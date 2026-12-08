@@ -86,6 +86,24 @@
         }
       }
     },
+    "spot": {
+      "game": {
+        ".read": true,
+        ".write": true
+      },
+      "img": {
+        ".read": true,
+        ".write": true
+      },
+      "players": {
+        ".read": true,
+        ".write": "!newData.exists()",
+        "$pid": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['name', 'found']) && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('found').isNumber()"
+        }
+      }
+    },
     "presence": {
       "$game": {
         ".read": true,

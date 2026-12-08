@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="/admin-gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>틀린그림찾기 관리자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="../ox/style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+main{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.box h2{margin:0 0 12px;font:900 18px var(--body)}
+.box h2 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.drop{display:grid;place-items:center;gap:4px;text-align:center;border:2px dashed var(--line);border-radius:16px;padding:26px 16px;cursor:pointer;color:var(--muted);transition:border-color .15s,color .15s}
+.drop:hover,.drop.over,.drop:focus-within{border-color:var(--mint);color:var(--fg)}
+.drop b{font-size:17px;color:var(--fg)}
+.drop span{font-size:36px;line-height:1.2}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px}
+.opts label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.opts select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.pv{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pv figure{margin:0}
+.pv figcaption{font-size:13px;color:var(--muted);margin-bottom:6px}
+.pv .stage{max-width:none}
+.pv svg{pointer-events:none}
+@media (max-width:640px){.pv{grid-template-columns:1fr}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.row .sp{flex:1}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer}
+.fx{color:var(--muted);font-size:13px;margin:10px 0 0}
+.state{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:15px}
+.state b{font-weight:900;font-size:18px}
+.state .t{font:900 22px var(--display);color:var(--mint);font-variant-numeric:tabular-nums}
+.url{color:var(--muted);font-size:14px;margin:10px 0 0;word-break:break-all}
+.url a{color:var(--mint)}
+.note{color:var(--pink);font-size:14px;margin:10px 0 0;min-height:22px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:13px;font-weight:400}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.done td{color:var(--mint)}
+.empty{color:var(--muted);font-size:14px;margin:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spot<span>Diff</span></h1>
+  <span class="me">관리자 · <a href="/games/">게임 모음</a></span>
+</header>
+<main>
+  <section class="box">
+    <h2>① 그림 고르기</h2>
+    <label class="drop" id="drop">
+      <span>🖼️</span><b>사진이나 그림을 선택하세요</b>
+      <small>눌러서 고르거나 여기로 끌어다 놓으세요. 그림은 이 기기에서만 처리돼요.</small>
+      <input type="file" id="file" accept="image/*">
+    </label>
+    <div class="opts">
+      <label>바뀌는 곳 <select id="n"><option>3<option>4<option selected>5<option>6<option>7</select></label>
+      <label>원본 공개 <select id="showSec"><option value="10">10초<option value="15">15초<option value="20" selected>20초<option value="30">30초<option value="45">45초<option value="60">60초</select></label>
+      <label>찾는 시간 <select id="limit"><option value="0" selected>제한 없음<option value="30">30초<option value="60">60초<option value="90">90초<option value="120">2분<option value="180">3분</select></label>
+    </div>
+    <p class="note" id="fileErr"></p>
+  </section>
+
+  <section class="box hidden" id="pvBox">
+    <h2>② 미리보기 <small>참가자에게는 표시가 보이지 않아요</small></h2>
+    <div class="pv">
+      <figure><figcaption>원본</figcaption><div class="stage" id="st0"><img id="p0" alt="원본"><svg id="s0"></svg></div></figure>
+      <figure><figcaption>바뀐 그림</figcaption><div class="stage" id="st1"><img id="p1" alt="바뀐 그림"><svg id="s1"></svg></div></figure>
+    </div>
+    <p class="fx" id="fx"></p>
+    <div class="row">
+      <button class="btn ghost sm" id="reroll">🎲 다른 곳으로 다시 바꾸기</button>
+      <label class="chk"><input type="checkbox" id="marks" checked> 바뀐 곳 표시</label>
+      <span class="sp"></span>
+      <button class="btn ghost sm" id="solo">이 화면에서 해보기</button>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>③ 진행</h2>
+    <div class="state"><b id="stName">대기 중</b><span class="t" id="stTime"></span><span id="stInfo" style="color:var(--muted)"></span></div>
+    <div class="row">
+      <button class="btn" id="start" disabled>▶ 게임 시작</button>
+      <button class="btn mint" id="reveal" disabled>정답 공개</button>
+      <button class="btn ghost" id="end" disabled>끝내기</button>
+    </div>
+    <p class="note" id="note"></p>
+    <p class="url">참가 주소: <a id="url" target="_blank" rel="noopener"></a></p>
+  </section>
+
+  <section class="box">
+    <h2>참가자 <small id="cnt"></small></h2>
+    <div id="board"><p class="empty">아직 들어온 사람이 없어요.</p></div>
+    <div class="row"><button class="btn ghost sm" id="clear">명단 비우기</button></div>
+  </section>
+</main>
+
+<script type="module">
+import { db, configured, serverNow, randomId, esc } from "../ox/common.js";
+import { ref, onValue, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { loadImage, makeRound, isJpeg, FX_NAME } from "./spot.js";
+
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+let src = null;        // 고른 그림 (줄인 캔버스)
+let round = null;      // 지금 미리보기에 있는 판 { w, h, spots, orig, mod }
+let game = null;       // 참가자에게 나가 있는 판 (spot/game)
+let players = {};
+let busy = false;
+
+const playUrl = new URL("./", location.href).href;
+$("url").href = playUrl; $("url").textContent = playUrl;
+
+// ── 그림 고르기
+async function pick(file) {
+  if (!file) return;
+  $("fileErr").textContent = "";
+  try {
+    src = await loadImage(file);
+    reroll();
+  } catch (e) {
+    $("fileErr").textContent = e.message === "small" ? "그림이 너무 작아요. 짧은 변이 200픽셀보다 큰 그림을 골라 주세요." : "이 파일은 그림으로 열 수 없어요.";
+  }
+}
+function reroll() {
+  if (!src) return;
+  round = makeRound(src, +$("n").value);
+  showRound();
+  buttons();
+}
+$("file").addEventListener("change", (e) => { pick(e.target.files[0]); e.target.value = ""; });
+$("n").addEventListener("change", reroll);
+$("reroll").addEventListener("click", reroll);
+$("marks").addEventListener("change", showRound);
+const drop = $("drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
+
+function showRound() {
+  $("pvBox").classList.toggle("hidden", !round);
+  if (!round) return;
+  $("p0").src = round.orig; $("p1").src = round.mod;
+  const sw = Math.max(4, Math.min(round.w, round.h) * 0.01);
+  ["s0", "s1"].forEach((id) => {
+    const svg = $(id);
+    svg.setAttribute("viewBox", `0 0 ${round.w} ${round.h}`);
+    svg.style.setProperty("--sw", sw);
+    svg.parentNode.style.aspectRatio = `${round.w} / ${round.h}`;
+    svg.innerHTML = "";
+    if (!$("marks").checked) return;
+    round.spots.forEach((s, i) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", s.x); c.setAttribute("cy", s.y); c.setAttribute("r", s.r + 3); c.setAttribute("class", "left");
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("x", s.x); t.setAttribute("y", s.y - s.r - sw * 3); t.textContent = i + 1;
+      t.style.cssText = `fill:var(--gold);font-size:${sw * 5}px;paint-order:stroke;stroke:#000;stroke-width:${sw * 0.8}px`;
+      svg.append(c, t);
+    });
+  });
+  $("fx").textContent = round.spots.length < +$("n").value
+    ? `이 그림에서는 ${round.spots.length}군데만 바꿀 수 있었어요.`
+    : round.spots.some((s) => s.fx) ? "바뀐 방식: " + round.spots.map((s, i) => `${i + 1} ${FX_NAME[s.fx] || ""}`).join(" · ") : "";
+}
+
+// ── 이 화면에서 해보기 (인터넷 없이, 이 기기에서만)
+$("solo").addEventListener("click", () => {
+  if (!round) return;
+  try {
+    localStorage.setItem("spot_local", JSON.stringify({
+      w: round.w, h: round.h, orig: round.orig, mod: round.mod,
+      spots: round.spots.map(({ x, y, r }) => ({ x, y, r })),
+      showSec: +$("showSec").value, limit: +$("limit").value,
+    }));
+    window.open("./?local", "_blank");
+  } catch (e) { $("fileErr").textContent = "이 브라우저에 그림을 저장할 수 없어요."; }
+});
+
+// ── 진행
+const fail = (e) => {
+  $("note").textContent = /permission/i.test(String(e?.code || e?.message || e))
+    ? "Firebase가 거절했어요. 저장소의 database.rules.json 내용을 Firebase 콘솔 → Realtime Database → 규칙에 붙여 넣고 게시해 주세요."
+    : "보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+};
+async function run(fn) {
+  if (busy) return;
+  busy = true; buttons(); $("note").textContent = "";
+  try { await fn(); } catch (e) { fail(e); }
+  busy = false; buttons();
+}
+
+$("start").addEventListener("click", () => run(async () => {
+  const rk = randomId().slice(0, 12);
+  const r = round;
+  await set(ref(db, "spot/img"), { [rk]: { orig: r.orig, mod: r.mod } });
+  const startAt = serverNow() + 4000;                      // 참가자가 그림을 받을 시간
+  const showUntil = startAt + +$("showSec").value * 1000;
+  const limit = +$("limit").value;
+  await set(ref(db, "spot/game"), {
+    rk, status: "play", w: r.w, h: r.h,
+    spots: r.spots.map(({ x, y, r }) => ({ x, y, r })),
+    startAt, showUntil, endAt: limit ? showUntil + limit * 1000 : 0,
+  });
+}));
+$("reveal").addEventListener("click", () => run(() => update(ref(db, "spot/game"), { status: "reveal" })));
+$("end").addEventListener("click", () => run(async () => {
+  await remove(ref(db, "spot/game"));
+  await remove(ref(db, "spot/img"));
+}));
+$("clear").addEventListener("click", () => {
+  if (confirm("참가자 명단을 비울까요? 접속 중인 사람은 다시 올라와요.")) run(() => remove(ref(db, "spot/players")));
+});
+
+function buttons() {
+  const live = !!game;
+  $("start").disabled = busy || !round || !db;
+  $("start").textContent = live ? "▶ 이 그림으로 새 게임 시작" : "▶ 게임 시작";
+  $("reveal").disabled = busy || !live || game.status === "reveal";
+  $("end").disabled = busy || !live;
+  $("clear").disabled = busy || !db;
+}
+
+function tick() {
+  const now = serverNow();
+  let name = "대기 중", t = "", info = "그림을 고르고 게임 시작을 누르세요.";
+  if (game) {
+    const n = game.spots?.length || 0;
+    if (game.status === "reveal") { name = "정답 공개됨"; info = "참가자 화면에 바뀐 곳이 모두 표시돼요."; }
+    else if (now < game.startAt) { name = "준비"; t = Math.ceil((game.startAt - now) / 1000); info = "곧 원본이 공개돼요."; }
+    else if (now < game.showUntil) { name = "👀 원본 공개 중"; t = Math.ceil((game.showUntil - now) / 1000); info = "초 뒤에 그림이 바뀌어요."; }
+    else if (game.endAt && now >= game.endAt) { name = "⏰ 시간 끝"; info = "정답 공개를 눌러 주세요."; }
+    else if (game.endAt) { name = `🔍 ${n}군데 찾는 중`; t = Math.ceil((game.endAt - now) / 1000); info = "초 남음"; }
+    else { name = `🔍 ${n}군데 찾는 중`; t = Math.floor((now - game.showUntil) / 1000); info = "초 지남"; }
+  }
+  $("stName").textContent = name; $("stTime").textContent = t; $("stInfo").textContent = info;
+}
+
+function board() {
+  const rk = game?.rk, n = game?.spots?.length || 0;
+  const list = Object.values(players).filter((p) => p && typeof p.name === "string").map((p) => {
+    const cur = rk && p.rk === rk;
+    return { name: p.name, found: cur ? +p.found || 0 : 0, miss: cur ? +p.miss || 0 : 0, ms: cur ? +p.ms || 0 : 0 };
+  }).sort((a, b) => b.found - a.found || (a.ms || Infinity) - (b.ms || Infinity) || a.miss - b.miss || a.name.localeCompare(b.name, "ko"));
+  $("cnt").textContent = list.length ? `${list.length}명` + (n ? ` · 다 찾은 사람 ${list.filter((p) => p.found >= n).length}명` : "") : "";
+  $("board").innerHTML = !list.length ? `<p class="empty">아직 들어온 사람이 없어요.</p>` :
+    `<table><thead><tr><th class="n">순위</th><th>이름</th><th class="n">찾은 곳</th><th class="n">실수</th><th class="n">걸린 시간</th></tr></thead><tbody>` +
+    list.map((p, i) => `<tr class="${n && p.found >= n ? "done" : ""}"><td class="n">${i + 1}</td><td>${esc(p.name)}</td><td class="n">${n ? `${p.found} / ${n}` : "-"}</td><td class="n">${n ? p.miss : "-"}</td><td class="n">${p.ms ? (p.ms / 1000).toFixed(1) + "초" : "-"}</td></tr>`).join("") +
+    `</tbody></table>`;
+}
+
+if (!configured) {
+  $("note").textContent = "Firebase 설정이 없어서 '이 화면에서 해보기'만 쓸 수 있어요.";
+} else {
+  onValue(ref(db, "spot/game"), async (s) => {
+    game = s.val();
+    buttons(); tick(); board();
+    // 새로고침했을 때: 나가 있는 판을 미리보기로 다시 불러온다
+    if (game && !round && !src) {
+      const v = (await get(ref(db, "spot/img/" + game.rk)).catch(() => null))?.val();
+      if (v && isJpeg(v.orig) && isJpeg(v.mod) && !round) { round = { w: game.w, h: game.h, spots: game.spots || [], orig: v.orig, mod: v.mod }; showRound(); buttons(); }
+    }
+  }, fail);
+  onValue(ref(db, "spot/players"), (s) => { players = s.val() || {}; board(); }, () => {});
+}
+setInterval(tick, 200);
+buttons(); tick();
+</script>
+</body>
+</html>
