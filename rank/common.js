@@ -47,10 +47,16 @@ export async function unseal(key, box) {
 }
 
 /* ── 화면 조각 ── */
+// 카드 그림: 숫자마다 중세 마을 사람 하나 (작을수록 높은 신분)
+export const FACES = {
+  1: ["🏛️", "황제"], 2: ["🏰", "성주"], 3: ["⚔️", "장군"], 4: ["📜", "재상"], 5: ["🔮", "마법사"],
+  6: ["🛡️", "기사"], 7: ["🏹", "궁수"], 8: ["⚒️", "대장장이"], 9: ["🍞", "제빵사"], 10: ["🐑", "목동"],
+  11: ["🎣", "어부"], 12: ["🌾", "농부"], 13: ["🎭", "광대"],
+};
 export function cardHTML(n, attrs = "", cls = "") {
-  const joker = n === JOKER;
-  return `<span class="pc${joker ? " jk" : ""} ${cls}" style="--h:${joker ? 0 : (n - 1) * 29}" ${attrs}>`
-    + `<i>${joker ? "★" : n}</i><b>${joker ? "★" : n}</b>${joker ? "<em>조커</em>" : ""}</span>`;
+  const joker = n === JOKER, [pic, title] = FACES[n] || ["", ""];
+  return `<span class="pc${joker ? " jk" : ""} ${cls}" style="--h:${joker ? 275 : (n - 1) * 29}" ${attrs}>`
+    + `<i>${joker ? "★" : n}</i><s>${pic}</s><em>${title}</em><u>${joker ? "★" : n}</u></span>`;
 }
 
 export const rankBadge = (i, n) => {
@@ -80,6 +86,9 @@ export function logText(e, nameOf, decode) {
     case "give": return `${N(e.p)}님이 ${N(e.q)}님에게 카드 ${e.n}장을 돌려줬어요.`;
     case "revolt": return e.big ? `🔥 ${N(e.p)}님의 대혁명! 이번 판은 계급이 뒤집히고 세금이 없어요.` : `✊ ${N(e.p)}님의 혁명! 이번 판은 세금이 없어요.`;
     case "norevolt": return `${N(e.p)}님은 혁명을 일으키지 않았어요.`;
+    case "timeout": return e.st === "tax" ? `⏰ ${N(e.p)}님 시간 초과! 가장 나쁜 카드를 자동으로 돌려줬어요.`
+      : e.st === "revolt" ? `⏰ ${N(e.p)}님 시간 초과! 혁명은 일어나지 않았어요.`
+      : e.lead ? `⏰ ${N(e.p)}님 시간 초과! 가장 큰 숫자 1장을 자동으로 냈어요.` : `⏰ ${N(e.p)}님 시간 초과! 자동으로 패스했어요.`;
     case "force": return `⏩ 관리자가 ${N(e.p)}님 대신 진행했어요.`;
     default: return "";
   }
@@ -91,6 +100,7 @@ export const RULES_HTML = `
     <li>선은 아무 숫자나 원하는 장수만큼 같은 숫자로 내요. 다음 사람부터는 <b>같은 장수</b>로 <b>더 작은 숫자</b>를 내거나 패스해요.</li>
     <li>패스해도 한 바퀴 뒤에 다시 낼 수 있어요. 모두 패스하면 마지막에 낸 사람이 바닥을 치우고 새로 시작해요.</li>
     <li>조커는 다른 숫자와 섞어 내면 그 숫자가 돼요. 조커만 내면 13으로 가장 약해요.</li>
+    <li>차례마다 <b>제한시간(기본 15초)</b>이 있어요. 시간이 지나면 자동으로 패스하고, 새로 시작할 차례였다면 가장 큰 숫자 1장을 대신 내요.</li>
     <li>카드를 먼저 다 낸 순서대로 다음 판의 계급이 정해져요: 👑 왕 · 🎩 귀족 · 🙂 평민 · 🧹 하인 · ⛓️ 노예.</li>
     <li>다음 판에는 <b>노예가 가장 좋은 카드 2장을 왕에게, 하인이 1장을 귀족에게</b> 바쳐요. 왕과 귀족은 받은 만큼 아무 카드나 골라 돌려줘요. 그리고 왕이 선이 돼요.</li>
     <li>카드를 나눠 받았을 때 조커 2장을 모두 가졌다면 <b>혁명</b>을 일으킬 수 있어요. 세금이 없어지고, 노예가 일으키면 <b>대혁명</b>으로 계급이 통째로 뒤집혀요.</li>
