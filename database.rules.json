@@ -104,6 +104,20 @@
         }
       }
     },
+    "flag": {
+      "game": {
+        ".read": true,
+        ".write": true
+      },
+      "players": {
+        ".read": true,
+        ".write": "!newData.exists()",
+        "$pid": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['name', 'picks']) && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('picks').isString() && newData.child('picks').val().length <= 40"
+        }
+      }
+    },
     "presence": {
       "$game": {
         ".read": true,
