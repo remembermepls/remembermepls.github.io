@@ -21,6 +21,13 @@ main{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 56px;display:gr
 .drop b{font-size:17px;color:var(--fg)}
 .drop span{font-size:36px;line-height:1.2}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
+.exLabel{margin:16px 0 8px;color:var(--muted);font-size:14px}
+.examples{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.examples button{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:pointer;text-align:left;transition:border-color .15s}
+.examples button:hover,.examples button.sel{border-color:var(--mint)}
+.examples img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.examples span{display:block;font-size:13px;padding:3px 8px 5px;color:var(--muted)}
+.examples button.sel span{color:var(--mint);font-weight:700}
 .opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px}
 .opts label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .opts select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
@@ -61,7 +68,10 @@ tr.done td{color:var(--mint)}
       <small>눌러서 고르거나 여기로 끌어다 놓으세요. 그림은 이 기기에서만 처리돼요.</small>
       <input type="file" id="file" accept="image/*">
     </label>
+    <p class="exLabel">또는 예시 그림에서 고르기</p>
+    <div class="examples" id="examples"></div>
     <div class="opts">
+      <label>난이도 <select id="level"><option value="easy">쉬움<option value="normal" selected>보통<option value="hard">어려움</select></label>
       <label>바뀌는 곳 <select id="n"><option>3<option>4<option selected>5<option>6<option>7</select></label>
       <label>원본 공개 <select id="showSec"><option value="10">10초<option value="15">15초<option value="20" selected>20초<option value="30">30초<option value="45">45초<option value="60">60초</select></label>
       <label>찾는 시간 <select id="limit"><option value="0" selected>제한 없음<option value="30">30초<option value="60">60초<option value="90">90초<option value="120">2분<option value="180">3분</select></label>
@@ -106,7 +116,7 @@ tr.done td{color:var(--mint)}
 <script type="module">
 import { db, configured, serverNow, randomId, esc } from "../ox/common.js";
 import { ref, onValue, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { loadImage, makeRound, isJpeg, FX_NAME } from "./spot.js";
+import { loadImage, makeRound, isJpeg, FX_NAME, SWAP_MS } from "./spot.js";
 
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
@@ -132,18 +142,37 @@ async function pick(file) {
 }
 function reroll() {
   if (!src) return;
-  round = makeRound(src, +$("n").value);
+  round = makeRound(src, +$("n").value, $("level").value);
   showRound();
   buttons();
 }
-$("file").addEventListener("change", (e) => { pick(e.target.files[0]); e.target.value = ""; });
+$("file").addEventListener("change", (e) => { selEx(null); pick(e.target.files[0]); e.target.value = ""; });
+
+// 예시 그림 (spot/samples, tools/spot_samples.js로 만든다)
+const EXAMPLES = ["마을", "바닷가", "밤의 도시", "바닷속", "우주", "과일 가게", "책상", "숲", "장난감 선반", "공원"];
+$("examples").innerHTML = EXAMPLES.map((name, i) => {
+  const f = String(i + 1).padStart(2, "0");
+  return `<button type="button" data-ex="${f}"><img src="samples/${f}-s.jpg" alt="" loading="lazy"><span>${name}</span></button>`;
+}).join("");
+const selEx = (f) => $("examples").querySelectorAll("button").forEach((b) => b.classList.toggle("sel", b.dataset.ex === f));
+$("examples").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ex]");
+  if (!b) return;
+  selEx(b.dataset.ex);
+  try {
+    const r = await fetch(`samples/${b.dataset.ex}.jpg`);
+    if (!r.ok) throw new Error();
+    await pick(await r.blob());
+  } catch (err) { $("fileErr").textContent = "예시 그림을 불러오지 못했어요."; }
+});
 $("n").addEventListener("change", reroll);
+$("level").addEventListener("change", reroll);
 $("reroll").addEventListener("click", reroll);
 $("marks").addEventListener("change", showRound);
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
+drop.addEventListener("drop", (e) => { selEx(null); pick(e.dataTransfer.files[0]); });
 
 function showRound() {
   $("pvBox").classList.toggle("hidden", !round);
@@ -207,7 +236,7 @@ $("start").addEventListener("click", () => run(async () => {
   await set(ref(db, "spot/game"), {
     rk, status: "play", w: r.w, h: r.h,
     spots: r.spots.map(({ x, y, r }) => ({ x, y, r })),
-    startAt, showUntil, endAt: limit ? showUntil + limit * 1000 : 0,
+    startAt, showUntil, endAt: limit ? showUntil + SWAP_MS + limit * 1000 : 0,
   });
 }));
 $("reveal").addEventListener("click", () => run(() => update(ref(db, "spot/game"), { status: "reveal" })));
@@ -235,10 +264,11 @@ function tick() {
     const n = game.spots?.length || 0;
     if (game.status === "reveal") { name = "정답 공개됨"; info = "참가자 화면에 바뀐 곳이 모두 표시돼요."; }
     else if (now < game.startAt) { name = "준비"; t = Math.ceil((game.startAt - now) / 1000); info = "곧 원본이 공개돼요."; }
-    else if (now < game.showUntil) { name = "👀 원본 공개 중"; t = Math.ceil((game.showUntil - now) / 1000); info = "초 뒤에 그림이 바뀌어요."; }
+    else if (now < game.showUntil) { name = "👀 원본 공개 중"; t = Math.ceil((game.showUntil - now) / 1000); info = "초 뒤에 검정 화면으로 바뀌어요."; }
+    else if (now < game.showUntil + SWAP_MS) { name = "⬛ 검정 화면"; t = Math.ceil((game.showUntil + SWAP_MS - now) / 1000); info = "초 뒤에 문제가 나와요."; }
     else if (game.endAt && now >= game.endAt) { name = "⏰ 시간 끝"; info = "정답 공개를 눌러 주세요."; }
     else if (game.endAt) { name = `🔍 ${n}군데 찾는 중`; t = Math.ceil((game.endAt - now) / 1000); info = "초 남음"; }
-    else { name = `🔍 ${n}군데 찾는 중`; t = Math.floor((now - game.showUntil) / 1000); info = "초 지남"; }
+    else { name = `🔍 ${n}군데 찾는 중`; t = Math.max(0, Math.floor((now - game.showUntil - SWAP_MS) / 1000)); info = "초 지남"; }
   }
   $("stName").textContent = name; $("stTime").textContent = t; $("stInfo").textContent = info;
 }

@@ -59,7 +59,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 <script type="module">
 import { db, configured, serverNow, cleanName, randomId, esc, store, SETUP_HTML } from "../ox/common.js";
 import { ref, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { coverage, isJpeg, NEED, TAP_R, MAX_R, MIN_R } from "./spot.js";
+import { coverage, isJpeg, NEED, TAP_K, MAX_K, MIN_K, SWAP_MS } from "./spot.js";
 
 const $ = (id) => document.getElementById(id);
 const LOCAL = new URLSearchParams(location.search).has("local");   // 관리자 기기에서 혼자 해보기
@@ -118,6 +118,7 @@ function phase() {
   const now = serverNow();
   if (now < G.startAt) return "ready";
   if (now < G.showUntil) return "show";
+  if (now < G.showUntil + SWAP_MS) return "swap";
   if (found.size >= G.spots.length) return "done";
   if (G.endAt && now >= G.endAt) return "timeup";
   return "find";
@@ -133,7 +134,7 @@ function ring(s, cls, extra = 0) {
 }
 function drawMarks(ph) {
   $("svg").querySelectorAll(".ok,.left").forEach((n) => n.remove());
-  if (!G || ph === "ready" || ph === "show") return;
+  if (!G || ph === "ready" || ph === "show" || ph === "swap") return;
   G.spots.forEach((s, i) => {
     if (found.has(i)) ring(s, "ok", 3);
     else if (ph === "reveal") ring(s, "left", 3);
@@ -147,7 +148,7 @@ function render() {
   const changed = ph !== lastPhase || rkChanged;
   lastPhase = ph;
 
-  const inPlay = ["ready", "show", "find", "done", "timeup", "reveal"].includes(ph);
+  const inPlay = ["ready", "show", "swap", "find", "done", "timeup", "reveal"].includes(ph);
   $("play").classList.toggle("hidden", !inPlay);
   $("card").classList.toggle("hidden", inPlay);
   $("me").innerHTML = me && me.name ? `<b>${esc(me.name)}</b> 님` : LOCAL ? "혼자 해보기" : "";
@@ -177,15 +178,17 @@ function render() {
     $("svg").setAttribute("viewBox", `0 0 ${G.w} ${G.h}`);
     $("svg").style.setProperty("--sw", Math.max(4, Math.min(G.w, G.h) * 0.012));
     if (ph !== "find") { drag?.el.remove(); drag = null; }
-    $("cover").classList.toggle("hidden", ph !== "ready");
+    $("cover").classList.toggle("hidden", ph !== "ready" && ph !== "swap");
+    $("cover").classList.toggle("black", ph === "swap");
     $("stage").classList.toggle("can", ph === "find");
     $("dots").innerHTML = G.spots.map((_, i) => `<i class="${found.has(i) ? "on" : ""}"></i>`).join("");
-    $("dots").style.visibility = ph === "ready" || ph === "show" ? "hidden" : "";
+    $("dots").style.visibility = ph === "ready" || ph === "show" || ph === "swap" ? "hidden" : "";
     const P = $("phase");
-    P.className = "phase " + (ph === "show" || ph === "ready" ? "show" : ph === "find" || ph === "done" ? "find" : "end");
-    P.textContent = { ready: "준비…", show: "👀 원본을 잘 기억하세요!", find: `🔍 바뀐 곳 ${G.spots.length}군데를 찾으세요`, done: "🎉 다 찾았어요!", timeup: "⏰ 시간 끝!", reveal: "정답 공개" }[ph];
+    P.className = "phase " + (ph === "show" || ph === "ready" || ph === "swap" ? "show" : ph === "find" || ph === "done" ? "find" : "end");
+    P.textContent = { ready: "준비…", swap: "⬛ 곧 문제가 나와요", show: "👀 원본을 잘 기억하세요!", find: `🔍 바뀐 곳 ${G.spots.length}군데를 찾으세요`, done: "🎉 다 찾았어요!", timeup: "⏰ 시간 끝!", reveal: "정답 공개" }[ph];
     $("msg").innerHTML =
       ph === "show" ? "잠시 뒤 그림의 일부가 바뀌어요." :
+      ph === "swap" ? "무엇이 바뀌었을지 떠올려 보세요!" :
       ph === "find" ? "바뀐 곳을 톡 누르거나, 끌어서 동그라미를 그려 주세요." :
       ph === "done" ? `<b>${(doneMs / 1000).toFixed(1)}초</b> 만에 ${G.spots.length}군데를 모두 찾았어요! (실수 ${miss}번)` :
       ph === "timeup" ? `${G.spots.length}군데 중 <b>${found.size}군데</b>를 찾았어요. 정답 공개를 기다려 주세요.` :
@@ -205,13 +208,14 @@ function render() {
 
 function tick() {
   const ph = lastPhase, now = serverNow();
-  if (!G || !["ready", "show", "find", "done", "timeup", "reveal"].includes(ph)) return;
+  if (!G || !["ready", "show", "swap", "find", "done", "timeup", "reveal"].includes(ph)) return;
   let t = "", bar = 0;
   if (ph === "ready") { t = Math.ceil((G.startAt - now) / 1000); $("cover").textContent = t; }
+  else if (ph === "swap") { t = Math.ceil((G.showUntil + SWAP_MS - now) / 1000); $("cover").textContent = ""; }
   else if (ph === "show") { t = Math.ceil((G.showUntil - now) / 1000); bar = (G.showUntil - now) / (G.showUntil - G.startAt); }
   else if (ph === "find") {
-    if (G.endAt) { t = Math.ceil((G.endAt - now) / 1000); bar = (G.endAt - now) / (G.endAt - G.showUntil); }
-    else t = Math.floor((now - G.showUntil) / 1000);
+    if (G.endAt) { t = Math.ceil((G.endAt - now) / 1000); bar = (G.endAt - now) / (G.endAt - G.showUntil - SWAP_MS); }
+    else t = Math.floor((now - G.showUntil - SWAP_MS) / 1000);
   }
   $("time").textContent = t === "" ? "" : Math.max(0, t);
   $("pbar").style.width = Math.max(0, Math.min(1, bar)) * 100 + "%";
@@ -228,9 +232,9 @@ const pt = (e) => {
 };
 const setC = (el, c) => { el.setAttribute("cx", c.x); el.setAttribute("cy", c.y); el.setAttribute("r", c.r); };
 function circleOf(a, b) {
-  const m = Math.min(G.w, G.h);
-  if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < 10) return { x: a.x, y: a.y, r: m * TAP_R };   // 톡 누름
-  const r = Math.max(m * MIN_R, Math.min(m * MAX_R, Math.hypot(a.x - b.x, a.y - b.y) / 2));
+  const m = G.spots.reduce((t, s) => t + s.r, 0) / G.spots.length;   // 동그라미 크기는 바뀐 곳 크기에 맞춘다
+  if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < 10) return { x: a.x, y: a.y, r: m * TAP_K };   // 톡 누름
+  const r = Math.max(m * MIN_K, Math.min(m * MAX_K, Math.hypot(a.x - b.x, a.y - b.y) / 2));
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r };
 }
 
@@ -260,7 +264,7 @@ function judge(c, el) {
   if (hits.length) {
     el.remove();
     hits.forEach((i) => found.add(i));
-    if (found.size >= G.spots.length) doneMs = Math.max(0, serverNow() - G.showUntil);
+    if (found.size >= G.spots.length) doneMs = Math.max(0, serverNow() - G.showUntil - SWAP_MS);
     report();
     lastPhase = null;          // 표시를 다시 그린다
     render();
