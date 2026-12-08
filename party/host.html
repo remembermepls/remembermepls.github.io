@@ -21,6 +21,7 @@
 <!-- 문제 목록 (이모지 영화 100편 + 노래). 정답이 들어 있어서 진행자 화면에서만 불러온다. -->
 <script src="../movie/movies.js"></script>
 <script src="../movie/songs.js"></script>
+<script src="../movie/ccm.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
 <script type="module">
 import { db, configured, serverNow, esc, store, randomId, onValue, set, update, remove, get } from "./fb.js";
@@ -31,12 +32,13 @@ const app = $("app");
 const HKEY = "party-host";
 const BANK = window.MOVIES;
 const find = (id) => BANK.find((m) => m.id === id);
-const label = (m) => ({ t: m.title, s: m.type === "song" ? m.artist : "" });
+const label = (m) => ({ t: m.title, s: m.type === "song" ? songBy(m) : "" });
+const kindOf = (m) => (m.genre === "ccm" ? "ccm" : m.type === "song" ? "song" : "movie");
 
 let host = store.get(HKEY);           // { code, token, seq: [문제 id], opts }
 let state = null, players = {}, answers = {}, answersQk = null;
 let unsub = [], unsubAnswers = null, ticker = null, busy = false;
-const DEFAULTS = { movie: true, song: true, total: 10, mode: "choice", limit: 20 };
+const DEFAULTS = { movie: true, song: true, ccm: false, total: 10, mode: "choice", limit: 20 };
 
 /* ───────── 방 만들기 ───────── */
 function renderSetup(err) {
@@ -50,7 +52,8 @@ function renderSetup(err) {
       <div class="field"><span>문제 종류</span></div>
       <div class="checks">
         <label><input type="checkbox" id="oMovie" ${o.movie ? "checked" : ""}> 🎬 이모지 영화</label>
-        <label><input type="checkbox" id="oSong" ${o.song ? "checked" : ""}> 🎵 이모지 노래</label>
+        <label><input type="checkbox" id="oSong" ${o.song ? "checked" : ""}> 🎵 이모지 노래 (가요)</label>
+        <label><input type="checkbox" id="oCcm" ${o.ccm ? "checked" : ""}> ✝️ 이모지 CCM</label>
       </div>
       <div class="opts">
         <label class="field"><span>문제 수</span>${sel("oTotal", o.total, [[5, "5문제"], [10, "10문제"], [15, "15문제"], [20, "20문제"]])}</label>
@@ -64,16 +67,16 @@ function renderSetup(err) {
 }
 
 function readOpts() {
-  return { movie: $("oMovie").checked, song: $("oSong").checked, total: Number($("oTotal").value), mode: $("oMode").value, limit: Number($("oLimit").value) };
+  return { movie: $("oMovie").checked, song: $("oSong").checked, ccm: $("oCcm").checked, total: Number($("oTotal").value), mode: $("oMode").value, limit: Number($("oLimit").value) };
 }
 function pickSeq(o) {
-  const pool = BANK.filter((m) => (m.type === "song" ? o.song : o.movie));
+  const pool = BANK.filter((m) => !!o[kindOf(m)]);
   return shuffle(pool).slice(0, o.total).map((m) => m.id);
 }
 
 async function createRoom() {
   const o = readOpts();
-  if (!o.movie && !o.song) return ($("err").textContent = "문제 종류를 하나 이상 골라 주세요.");
+  if (!o.movie && !o.song && !o.ccm) return ($("err").textContent = "문제 종류를 하나 이상 골라 주세요.");
   const seq = pickSeq(o);
   if (seq.length < 1) return ($("err").textContent = "조건에 맞는 문제가 없어요.");
   $("createBtn").disabled = true;
@@ -135,7 +138,7 @@ const startQuestion = guard(async (n) => {
   const o = host.opts;
   let choices = null, answerIndexLocal = null;
   if (o.mode === "choice") {
-    const others = shuffle(BANK.filter((x) => (x.type || "movie") === (m.type || "movie") && x.title !== m.title)).slice(0, 3);
+    const others = shuffle(BANK.filter((x) => kindOf(x) === kindOf(m) && x.title !== m.title)).slice(0, 3);
     const all = shuffle([m, ...others]);
     choices = all.map(label);
     answerIndexLocal = all.indexOf(m);
@@ -161,7 +164,7 @@ const reveal = guard(async () => {
   if (!state || state.status !== "question" || !host.cur) return;
   const m = find(host.cur.id), results = {}, gain = {};
   for (const pid of Object.keys(players)) { results[pid] = grade(pid); if (results[pid]) gain[pid] = gainFor(pid); }
-  await S({ status: "reveal", answer: m.title, answerSub: m.type === "song" ? `${m.artist} · ${m.year}` : "", answerIndex: host.cur.answerIndex, results, gain, committed: false });
+  await S({ status: "reveal", answer: m.title, answerSub: m.type === "song" ? songBy(m) : "", answerIndex: host.cur.answerIndex, results, gain, committed: false });
 });
 
 // 진행자가 직접 정답/오답을 바꿔 줄 수 있다 (주관식에서 표기가 조금 다른 답 인정용)

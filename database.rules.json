@@ -89,7 +89,7 @@
     "presence": {
       "$game": {
         ".read": true,
-        ".validate": "$game === 'movie' || $game === 'movie1' || $game === 'chosung'",
+        ".validate": "$game === 'movie' || $game === 'chosung'",
         "$id": {
           ".write": true,
           ".validate": "newData.isNumber()"

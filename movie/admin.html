@@ -127,6 +127,7 @@ header h1 em{font:700 12px var(--body);color:var(--muted);font-style:normal;marg
 
 <script src="movies.js"></script>
 <script src="songs.js"></script>
+<script src="ccm.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const USED_KEY = "emoji-movie-used-v3";   // 문제 목록을 새로 짤 때마다 번호가 바뀌므로 기록도 새로 시작
@@ -137,8 +138,8 @@ const CATS = { movie: "🎬 영화", song: "🎵 노래" };
 let cat = "movie";
 try { if (localStorage.getItem(CAT_KEY) === "song") cat = "song"; } catch (e) {}
 let selected = null;
-let level = 0;   // 0 = 전체, "k" = 천만 한국 영화
-try { const v = localStorage.getItem(LEVEL_KEY); level = v === "k" ? "k" : 0; } catch (e) {}
+let level = 0;   // 0 = 전체, "k" = 천만 한국 영화, "pop" = 가요, "ccm" = CCM
+try { const v = localStorage.getItem(LEVEL_KEY); level = ["k", "pop", "ccm"].includes(v) ? v : 0; } catch (e) {}
 // (노래를 보고 있을 때는 천만 영화 탭이 없으므로 아래 CAT 설정 뒤에 다시 맞춘다)
 let live = { id: null, revealed: false, hints: 0 };
 let used = new Set();
@@ -163,7 +164,7 @@ MOVIES.forEach(m => {
   b.querySelector(".t").textContent = m.title;
   const a = document.createElement("span");
   a.className = "a";
-  a.textContent = m.type === "song" ? `${m.artist} · ${m.year}` : `${m.genre} · ${m.year}`;   // 영화는 힌트로 나갈 장르와 연도
+  a.textContent = m.type === "song" ? songBy(m) : `${m.genre} · ${m.year}`;   // 영화는 힌트로 나갈 장르와 연도
   b.insertBefore(a, b.querySelector(".k"));
   if (m.k10m) b.insertAdjacentHTML("beforeend", `<span class="k">🇰🇷 천만 영화</span>`);
   b.onclick = () => { selected = m.id; render(); };
@@ -179,7 +180,7 @@ Object.keys(CATS).forEach(c => {
   t.dataset.cat = c;
   t.onclick = () => {
     cat = c;
-    if (cat === "song" && level === "k") level = 0;   // 천만 영화 탭은 영화에만 있음
+    if (!TABS_OF[cat].includes(level)) level = 0;   // 종류마다 탭이 다르다
     try { localStorage.setItem(CAT_KEY, c); localStorage.setItem(LEVEL_KEY, String(level)); } catch (e) {}
     render();
   };
@@ -187,10 +188,13 @@ Object.keys(CATS).forEach(c => {
 });
 
 // 묶음 탭 (전체 / 천만 영화)
-const TABS = [0, "k"];
-const tabName = l => l === "k" ? "🇰🇷 천만 영화" : "전체";
-const tabMatch = (l, m) => catOf(m) === cat && (l === "k" ? !!m.k10m : true);
-if (cat === "song" && level === "k") level = 0;
+// 영화: 전체 / 천만 영화      노래: 전체 / 가요 / CCM
+const TABS = [0, "k", "pop", "ccm"];
+const TABS_OF = { movie: [0, "k"], song: [0, "pop", "ccm"] };
+const tabName = l => ({ k: "🇰🇷 천만 영화", pop: "🎵 가요", ccm: "✝️ CCM" })[l] || "전체";
+const tabMatch = (l, m) => catOf(m) === cat && (
+  l === "k" ? !!m.k10m : l === "pop" ? m.genre !== "ccm" : l === "ccm" ? m.genre === "ccm" : true);
+if (!TABS_OF[cat].includes(level)) level = 0;
 TABS.forEach(l => {
   const t = document.createElement("button");
   t.className = "tab" + (l === "k" ? " kr" : l ? ` lv${l}` : "");
@@ -220,9 +224,8 @@ $("randomBtn").onclick = () => {
 
 function render() {
   [...$("tabs").children].forEach(t => {
-    const l = t.dataset.level === "k" ? "k" : Number(t.dataset.level);
-    t.hidden = l === "k" && cat !== "movie";
-    $("tabs").hidden = cat !== "movie";   // 노래는 묶음이 하나뿐이라 탭을 숨긴다
+    const l = isNaN(Number(t.dataset.level)) ? t.dataset.level : Number(t.dataset.level);
+    t.hidden = !TABS_OF[cat].includes(l);
     const list = MOVIES.filter(m => tabMatch(l, m));
     const done = list.filter(m => used.has(m.id)).length;
     t.setAttribute("aria-selected", String(l === level));
@@ -259,7 +262,7 @@ function render() {
     p.innerHTML = `<span class="e"></span><div><small>선택한 문제</small><span class="t"></span></div>`;
     p.querySelector(".e").textContent = sel.emoji;
     if (emojiCount(sel.emoji) > 4) p.querySelector(".e").style.fontSize = "26px";
-    p.querySelector(".t").textContent = `${sel.title}${sel.type === "song" ? " - " + sel.artist : ""}`;
+    p.querySelector(".t").textContent = `${sel.title}${sel.type === "song" ? " - " + songBy(sel) : ""}`;
   } else {
     p.innerHTML = `<div><small>선택한 문제</small><span class="t" style="color:var(--muted)">위에서 문제를 골라 주세요</span></div>`;
   }
