@@ -54,7 +54,8 @@ select.field{width:auto;padding:8px 12px}
 .board .ct{color:var(--muted);font-size:13px;white-space:nowrap}
 .board .cards{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
 .board .cards .pc{--w:26px;box-shadow:none}
-.board .cards .pc i,.board .cards .pc em{display:none}
+.board .cards .pc s,.board .cards .pc em,.board .cards .pc u{display:none}
+.board .cards .pc i{position:static;font-size:13px}
 .hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
 .hist li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .hist .r{color:var(--muted);margin-right:6px}
@@ -133,7 +134,7 @@ function freshGame(prev) {
   const max = prev?.maxPlayers || 5;
   return {
     gameId: Date.now().toString(36), hostId, hostPub: keys.pub,
-    status: "lobby", maxPlayers: max, seats: ids, leader: null, locked: ids.length >= max,
+    status: "lobby", maxPlayers: max, turnSec: prev?.turnSec ?? 15, deadline: 0, seats: ids, leader: null, locked: ids.length >= max,
     round: 0, ranked: false, table: null, turn: null, finished: [], passed: {}, tax: {}, log: [], history: [],
     // 이전 게임에서 남은 동작은 처리한 것으로 친다
     ack: Object.fromEntries(Object.entries(moves).map(([p, m]) => [p, m?.id || ""])), err: {},
@@ -234,6 +235,7 @@ async function handleMove(p, m) {
     else if (m.k === "revolt") L.revolt(next, p, !!m.y);
     else throw new Error("알 수 없는 동작이에요.");
     delete next.err[p];
+    stepDeadline(next);
   } catch (e) {
     next = structuredClone(S);
     next.err = { ...next.err, [p]: { id: m.id, m: String(e.message || e) } };
@@ -261,6 +263,10 @@ function act(a, arg) {
     if (!amHost || !S) return;
     const s = structuredClone(S);
     switch (a) {
+      case "time":
+        s.turnSec = Math.max(0, Math.min(120, Number(arg) || 0));
+        stepDeadline(s);
+        break;
       case "max":
         s.maxPlayers = Math.min(L.MAX_PLAYERS, Math.max(L.MIN_PLAYERS, Number(arg) || 5));
         s.locked = s.seats.length >= s.maxPlayers;
@@ -335,9 +341,44 @@ function act(a, arg) {
         return;
       default: return;
     }
+    if (["start", "next", "redeal", "force"].includes(a)) stepDeadline(s);
     await commit(s);
   });
 }
+
+// 차례 제한시간: 한 단계가 진행될 때마다 새로 잰다
+function stepDeadline(s) {
+  const sec = s.turnSec ?? 15;
+  s.deadline = inRound(s.status) && sec > 0 ? serverNow() + sec * 1000 : 0;
+}
+const waiting = (s) => (s.status === "revolt" ? s.revolt : s.status === "tax" ? Object.keys(s.tax)[0] : s.turn);
+
+// 시간이 다 되면 자동으로 진행 (패스 · 가장 큰 카드 1장 · 가장 나쁜 카드 돌려주기 · 혁명 안 함)
+let timing = false;
+setInterval(() => {
+  if (timing || !amHost || !S || broken || !inRound(S.status) || !S.deadline || serverNow() < S.deadline + 600) return;
+  timing = true;
+  const dl = S.deadline;
+  enqueue(async () => {
+    if (!S || S.deadline !== dl || !inRound(S.status)) return;
+    const s = structuredClone(S);
+    const st = s.status;
+    if (st === "tax") {
+      for (const p of Object.keys(s.tax)) s.log = [...s.log, { k: "timeout", p, st }].slice(-40);
+      while (s.status === "tax") L.forceStep(s);
+    } else {
+      s.log = [...s.log, { k: "timeout", p: waiting(s), st, lead: st === "play" && !s.table }].slice(-40);
+      L.forceStep(s);
+    }
+    stepDeadline(s);
+    await commit(s);
+  }).finally(() => { timing = false; });
+}, 300);
+setInterval(() => {
+  document.querySelectorAll(".js-left").forEach((el) => {
+    el.textContent = S?.deadline && inRound(S.status) ? ` · ${Math.max(0, Math.ceil((S.deadline - serverNow()) / 1000))}초 남음` : "";
+  });
+}, 250);
 
 async function takeOver() {
   if (!confirm("이 창에서 진행할까요? 다른 창의 관리자 화면은 더 이상 진행하지 않아요.")) return;
@@ -356,6 +397,7 @@ $main.addEventListener("click", (e) => {
 });
 $main.addEventListener("change", (e) => {
   if (e.target.id === "max") act("max", e.target.value);
+  if (e.target.id === "turnSec") act("time", e.target.value);
 });
 
 const nameOf = (p) => esc(players[p]?.name ?? "(나감)");
@@ -408,6 +450,11 @@ function render() {
         </section>
         <section class="panel">
           <h3>관리</h3>
+          <div class="row" style="margin-bottom:12px">
+            <label class="lbl" for="turnSec">차례 제한시간</label>
+            <select class="field" id="turnSec">${[0, 10, 15, 20, 30, 60].map((n) => `<option value="${n}" ${n === (s.turnSec ?? 15) ? "selected" : ""}>${n ? n + "초" : "없음"}</option>`).join("")}</select>
+            <span class="lbl">시간이 지나면 자동으로 패스해요</span>
+          </div>
           <div class="ctrl">
             <button class="btn ghost" data-act="newGame">새 게임 (계급 초기화)</button>
             <button class="btn ghost" data-act="clearAll">참가자 전체 삭제</button>
@@ -433,12 +480,12 @@ function controlHTML() {
   if (st === "revolt") { who = s.revolt; say = `<b>${nameOf(who)}</b>님이 조커 2장을 받아 혁명을 고민 중이에요.`; }
   if (st === "tax") { who = Object.keys(s.tax)[0]; say = Object.entries(s.tax).map(([p, t]) => `<b>${nameOf(p)}</b>님이 ${nameOf(t.to)}님에게 돌려줄 카드 ${t.n}장을 고르는 중`).join("<br>"); }
   if (st === "play") { who = s.turn; say = `<b>${nameOf(who)}</b>님 차례 · ${s.table ? `바닥: ${setLabel(L.dec(s.table.c))} (${nameOf(s.table.by)})` : "바닥이 비었어요 (새로 시작)"}`; }
-  return `<div class="say">${say}</div>
+  return `<div class="say">${say}<span class="js-left"></span></div>
     <div class="ctrl">
       <button class="btn ghost" data-act="force">${nameOf(who)}님 대신 진행</button>
       <button class="btn ghost" data-act="redeal">이번 판 다시 나누기</button>
     </div>
-    <p class="empty" style="margin-top:10px">대신 진행: 혁명은 안 함, 돌려주기는 가장 나쁜 카드, 차례는 패스 (새로 시작할 차례면 가장 큰 숫자 1장).</p>`;
+    <p class="empty" style="margin-top:10px">대신 진행과 시간 초과 때 하는 일: 혁명은 안 함, 돌려주기는 가장 나쁜 카드, 차례는 패스 (새로 시작할 차례면 가장 큰 숫자 1장).</p>`;
 }
 
 function setupHTML() {
