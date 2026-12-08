@@ -52,64 +52,44 @@ FOODS = """
 순대||한식|Sundae (sausage)
 호떡||간식|Hotteok
 붕어빵|잉어빵|간식|Bungeo-ppang
-설렁탕|곰탕|한식|Seolleongtang
-감자탕|뼈해장국|한식|Gamja-tang
 부대찌개|부대찌게|한식|Budae-jjigae
-보쌈||한식|Bossam
 족발||한식|Jokbal
 닭갈비|춘천닭갈비|한식|Dak-galbi
 송편||한식|Songpyeon
 팥빙수|빙수,눈꽃빙수|간식|Bingsu
 칼국수||한식|Kal-guksu
 육회||한식|Yukhoe
-콩국수||한식|Kong-guksu
 미역국||한식|Miyeok-guk
-어묵|오뎅,어묵꼬치,어묵탕|간식|Eomuk
 계란말이|달걀말이|한식|Gyeran-mari
 양념치킨|치킨,한국식치킨|한식|Korean fried chicken
 곱창|곱창구이,소곱창|한식|Gopchang
 약과||간식|Yakgwa
-김치볶음밥|볶음밥|한식|Kimchi bokkeum-bap
 라면|라볶이,인스턴트라면|한식|Ramyeon
 만두|군만두,물만두,찐만두|한식|Mandu (food)
 인절미|떡|간식|Injeolmi
-식혜||간식|Sikhye
-곶감|감|간식|Gotgam
 마파두부||중식|Mapo tofu
 북경오리|베이징덕,베이징카오야|중식|Peking duck
-훠궈|샤브샤브,핫팟|중식|Hot pot
 샤오롱바오|소룡포,딤섬|중식|Xiaolongbao
 춘권|스프링롤,에그롤|중식|Spring roll
-마라탕||중식|Malatang
-월병||중식|Mooncake
 탕후루|딸기탕후루|간식|Tanghulu
-양꼬치|양고기꼬치,촨얼|중식|Chuan (food)
 초밥|스시,생선초밥|일식|Sushi
 라멘|일본라멘,돈코츠라멘,라면|일식|Ramen
 우동||일식|Udon
 돈가스|돈까스,카츠,돈카츠|일식|Tonkatsu
-타코야키|다코야키|일식|Takoyaki
 오코노미야키||일식|Okonomiyaki
-규동|소고기덮밥,덮밥|일식|Gyūdon
 오니기리|주먹밥,삼각김밥|일식|Onigiri
 튀김|덴푸라,텐푸라,새우튀김|일식|Tempura
 회|사시미,생선회|일식|Sashimi
-미소시루|미소된장국,된장국|일식|Miso soup
 카레라이스|카레,커리,일본카레,커리라이스|일식|Japanese curry
 소바|메밀국수,메밀소바,자루소바|일식|Soba
 야키토리|닭꼬치|일식|Yakitori
-모찌|찹쌀떡,떡,모치|간식|Mochi
 쌀국수|포,퍼,베트남쌀국수|아시아|Pho
 반미|반미샌드위치,베트남샌드위치|아시아|Bánh mì
 팟타이||아시아|Pad thai
 똠얌꿍|똠양꿍,똠얌|아시아|Tom yum
 나시고렝|나시고랭,볶음밥|아시아|Nasi goreng
-분짜||아시아|Bún chả
-사테|사태,꼬치|아시아|Satay
 월남쌈|고이꾸온,라이스페이퍼롤,스프링롤|아시아|Gỏi cuốn
-망고밥|망고찹쌀밥,카오니아오마무앙|아시아|Mango sticky rice
 탄두리치킨|탄두리|아시아|Tandoori chicken
-난|인도빵,난빵|아시아|Naan
 인도커리|커리,카레,치킨커리,티카마살라,치킨티카마살라|아시아|Chicken tikka masala
 피자|페퍼로니피자,마르게리타|양식|Pizza
 햄버거|버거,치즈버거|양식|Hamburger
@@ -119,47 +99,38 @@ FOODS = """
 핫도그||양식|Hot dog
 감자튀김|프렌치프라이,후렌치후라이,프라이|양식|French fries
 피시앤칩스|피쉬앤칩스|양식|Fish and chips
-리소토|리조또,리조토|양식|Risotto
 라자냐|라쟈냐|양식|Lasagne
 시저샐러드|샐러드,씨저샐러드|양식|Caesar salad
 오믈렛|오믈렛|양식|Omelette
 샌드위치||양식|Sandwich
-퐁뒤|치즈퐁듀,퐁듀|양식|Fondue
 파에야|빠에야|양식|Paella
-바게트|바게뜨,프랑스빵|빵|Baguette
-크루아상|크로와상,크로아상|빵|Croissant
-프렌치토스트|토스트|빵|French toast
-맥앤치즈|마카로니앤치즈,마카로니치즈|양식|Macaroni and cheese
+바게트|바게뜨,프랑스빵|빵·디저트|Baguette
+크루아상|크로와상,크로아상|빵·디저트|Croissant
 프라이드치킨|치킨,후라이드치킨,후라이드|양식|Fried chicken
 계란프라이|계란후라이,달걀프라이,달걀후라이|양식|Fried egg
-팬케이크|핫케이크|빵|Pancake
-와플||빵|Waffle
-베이글||빵|Bagel
-프레첼|프레츨,브레첼|빵|Pretzel
+팬케이크|핫케이크|빵·디저트|Pancake
+와플||빵·디저트|Waffle
+베이글||빵·디저트|Bagel
+프레첼|프레츨,브레첼|빵·디저트|Pretzel
 타코|따코|세계|Taco
 부리토|브리또,부리또|세계|Burrito
 나초|나쵸|세계|Nachos
 케밥|되너케밥,도너케밥|세계|Doner kebab
-후무스|허머스,후머스|세계|Hummus
-팔라펠|팔라펠|세계|Falafel
 추로스|츄러스,츄로스,추러스|간식|Churro
-보르시|보르쉬,보르쉬치|세계|Borscht
-티라미수|티라미슈|디저트|Tiramisu
-마카롱|마카롱|디저트|Macaron
-도넛|도너츠,도나츠|디저트|Doughnut
-치즈케이크|케이크|디저트|Cheesecake
-아이스크림||디저트|Ice cream
-브라우니|초코브라우니|디저트|Chocolate brownie
-에그타르트|타르트|디저트|Egg tart
-푸딩|커스터드푸딩,크렘카라멜|디저트|Crème caramel
-크레페|크레이프|디저트|Crêpe
-팝콘||간식|Popcorn
+티라미수|티라미슈|빵·디저트|Tiramisu
+마카롱|마카롱|빵·디저트|Macaron
+도넛|도너츠,도나츠|빵·디저트|Doughnut
+치즈케이크|케이크|빵·디저트|Cheesecake
+아이스크림||빵·디저트|Ice cream
+브라우니|초코브라우니|빵·디저트|Chocolate brownie
+에그타르트|타르트|빵·디저트|Egg tart
+푸딩|커스터드푸딩,크렘카라멜|빵·디저트|Crème caramel
 솜사탕||간식|Cotton candy
 젤리|곰젤리,구미|간식|Gummy bear
-쿠키|초코칩쿠키,초콜릿칩쿠키|디저트|Chocolate chip cookie
-컵케이크|머핀|디저트|Cupcake
-슈크림|슈,크림퍼프,프로피테롤|디저트|Profiterole
-롤케이크|스위스롤|디저트|Swiss roll
+쿠키|초코칩쿠키,초콜릿칩쿠키|빵·디저트|Chocolate chip cookie
+컵케이크|머핀|빵·디저트|Cupcake
+슈크림|슈,크림퍼프,프로피테롤|빵·디저트|Profiterole
+롤케이크|스위스롤|빵·디저트|Swiss roll
 """
 
 
