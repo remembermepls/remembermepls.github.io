@@ -27,8 +27,9 @@ main{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 56px;display:gr
 .filter input:focus{border-color:var(--mint)}
 .rg{display:flex;flex-wrap:wrap;gap:6px}
 .rg button{background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13.5px;color:var(--muted);cursor:pointer}
+.rg button small{font-size:11px;opacity:.7}
 .rg button.on{border-color:var(--mint);color:var(--mint);font-weight:700}
-.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;max-height:min(520px,60svh);overflow:auto;padding:4px;margin:-4px}
+.all{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;max-height:min(520px,60svh);overflow:auto;padding:4px;margin:-4px}
 .all button{position:relative;background:none;border:0;padding:0;cursor:pointer;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.3}
 .all button .fl{margin-bottom:4px;transition:opacity .15s}
 .all button::after{content:"";position:absolute;left:-3px;right:-3px;top:-3px;aspect-ratio:4/3;width:calc(100% + 6px);border-radius:9px;border:3px solid transparent;pointer-events:none}
@@ -140,7 +141,7 @@ const opts = () => ({ slot: +$("slot").value, reps: +$("reps").value, limit: +$(
 const save = () => store.set(SEL_KEY, { sel, ...opts() });
 
 // ── 국기 고르기
-$("rg").innerHTML = ["", ...REGIONS].map((r) => `<button type="button" data-r="${r}">${r || "전체"}</button>`).join("");
+$("rg").innerHTML = ["", ...REGIONS].map((r) => `<button type="button" data-r="${r}">${r || "전체"} <small>${FLAGS.filter((f) => !r || f.r === r).length}</small></button>`).join("");
 $("rg").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
