@@ -240,9 +240,9 @@ window.parseMsg = raw => {
 };
 
 // 힌트는 두 단계. 관리자가 힌트 버튼을 누를 때마다 하나씩 공개된다.
-//   영화: 1) 장르  2) 개봉 연도      노래: 1) 발매 연도  2) 가수      CCM: 1) 주제  2) 가사 한 소절
+//   영화: 1) 장르  2) 개봉 연도      노래: 1) 발매 연도  2) 가수      CCM: 1) 주제(찬양팀 곡은 찬양팀)  2) 가사 한 소절
 window.hintsOf = m => (m.genre === "ccm"
-  ? [{ name: "주제", text: `주제: ${m.theme}` }, { name: "가사", text: `가사: "${m.line}…"` }]
+  ? [m.team ? { name: "찬양팀", text: `찬양팀: ${m.team}` } : { name: "주제", text: `주제: ${m.theme}` }, { name: "가사", text: `가사: "${m.line}…"` }]
   : m.type === "song"
   ? [{ name: "연도", text: `${m.year}년에 나온 노래` }, { name: "가수", text: `가수: ${m.artist}` }]
   : [{ name: "장르", text: `장르: ${m.genre}` }, { name: "연도", text: `${m.year}년 개봉` }]);
