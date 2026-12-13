@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d1d1f">
+<title>인터넷 연결 없음 · PlayRoom</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:#1d1d1f;color:#f4f4f5;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:24px;text-align:center;line-height:1.6}
+.ico{font-size:56px;line-height:1.2}
+h1{margin:8px 0 4px;font-size:24px;font-weight:900}
+p{margin:0 auto;max-width:22em;color:#8d8d96;font-size:15px}
+nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+a,button{font:inherit;font-weight:700;color:#f4f4f5;text-decoration:none;border:1px solid #34343a;background:none;border-radius:999px;padding:11px 20px;cursor:pointer}
+button{background:#fd2155;border-color:#fd2155;color:#fff}
+a:hover{border-color:#08fdd8;color:#08fdd8}
+</style>
+</head>
+<body>
+<main>
+  <div class="ico" aria-hidden="true">📡</div>
+  <h1>인터넷에 연결되어 있지 않아요</h1>
+  <p>실시간 게임은 인터넷이 있어야 해요. 연결되면 다시 시도해 주세요. 한 번 열어 본 혼자 하는 게임은 오프라인에서도 열릴 수 있어요.</p>
+  <nav>
+    <button type="button" onclick="location.reload()">다시 시도</button>
+    <a href="/quiz.html">이모지 퀴즈 (혼자)</a>
+    <a href="/games/">게임 목록</a>
+  </nav>
+</main>
+</body>
+</html>

@@ -28,6 +28,25 @@ a{color:inherit;text-decoration:none}
 .top b span{color:var(--pink)}
 .top a{color:var(--muted);font-size:14px}
 .top a:hover{color:var(--mint)}
+.top nav{display:flex;align-items:center;gap:14px}
+.top .inst{font:700 13px var(--body);color:#111;background:var(--mint);border:0;border-radius:999px;padding:7px 14px;cursor:pointer}
+.top .inst:hover{filter:brightness(1.08)}
+
+/* ── app install */
+.app{margin-top:48px;display:grid;grid-template-columns:auto 1fr;gap:20px 24px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;position:relative;overflow:hidden}
+.app::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--pink),var(--mint))}
+.app img{width:88px;height:88px;border-radius:22px;display:block}
+.app h2{margin:0 0 4px;font:900 22px var(--body)}
+.app p{margin:0;color:var(--muted);font-size:14.5px}
+.app .ways{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.app .ways div{border:1px dashed var(--line);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--muted)}
+.app .ways b{display:block;color:var(--fg);font-size:15px;margin-bottom:2px}
+.app .btn{grid-column:1/-1;justify-self:start;font:900 16px var(--body);color:#fff;background:var(--pink);border:0;border-radius:999px;padding:13px 28px;cursor:pointer;transition:transform .15s}
+.app .btn:hover{transform:translateY(-2px)}
+.app .ok{display:none;grid-column:1/-1;color:var(--mint);font-weight:700}
+html.pr-app .app .ok{display:block}
+html.pr-app .app .ways{display:none}
+@media (max-width:480px){.app{grid-template-columns:1fr;text-align:center}.app img{margin:0 auto}.app .btn{justify-self:stretch}}
 
 /* ── hero */
 .hero{position:relative;padding:clamp(40px,9vw,96px) max(16px,4vw) clamp(36px,7vw,72px);text-align:center;overflow:hidden}
@@ -73,11 +92,23 @@ main{max-width:1080px;margin:0 auto;padding:0 max(16px,3vw) 72px}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 40px}
 footer a:hover{color:var(--mint)}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1d1d1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PlayRoom">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="/app/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
+<script src="/app/app.js" defer></script>
 </head>
 <body>
 <div class="top">
   <b>Play<span>Room</span></b>
-  <a href="/">포트폴리오 →</a>
+  <nav>
+    <button class="inst" type="button" data-install hidden>📲 앱 설치</button>
+    <a href="/" data-web-only>포트폴리오 →</a>
+  </nav>
 </div>
 
 <header class="hero">
@@ -219,8 +250,23 @@ footer a:hover{color:var(--mint)}
     <div><b>2</b><span>참가자들은 <strong style="color:var(--fg)">참가하기</strong> 주소로 들어와요.</span></div>
     <div><b>3</b><span>진행자가 문제를 내면 모두의 화면에 동시에 나타나요.</span></div>
   </div>
+
+  <section class="app" id="app" aria-labelledby="app-title">
+    <img src="/app/icons/icon-192.png" alt="" width="88" height="88">
+    <div>
+      <h2 id="app-title">PlayRoom 앱으로 설치하기</h2>
+      <p>홈 화면에 아이콘을 두고 앱처럼 꽉 찬 화면으로 바로 열어요. 앱 스토어도, 가입도 필요 없어요.</p>
+    </div>
+    <button class="btn" type="button" data-install hidden>📲 지금 설치하기</button>
+    <div class="ways">
+      <div><b>안드로이드 · 크롬</b>오른쪽 위 ⋮ 메뉴 → <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong></div>
+      <div><b>아이폰 · 아이패드</b>Safari 공유 버튼 ⬆️ → <strong>홈 화면에 추가</strong></div>
+      <div><b>PC · 크롬/엣지</b>주소창 오른쪽의 설치 아이콘 ⊕ 을 눌러요</div>
+    </div>
+    <p class="ok">✅ 지금 PlayRoom 앱으로 보고 있어요. 게임 화면 왼쪽 위 🏠 버튼으로 언제든 여기로 돌아와요.</p>
+  </section>
 </main>
 
-<footer><a href="/">remembermepls.github.io</a></footer>
+<footer><a href="/" data-web-only>remembermepls.github.io</a></footer>
 </body>
 </html>
