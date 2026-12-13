@@ -142,7 +142,7 @@ table{{width:100%;border-collapse:collapse}}
   <h2><span class="n">03</span>경력</h2>
   <h3 style="margin-top:4px">안랩 <span class="muted" style="font-weight:400;font-size:9.4pt">컨설팅팀 · 정보보안 컨설턴트</span><span class="when" style="float:right">2023.10 – 현재({TENURE})</span></h3>
   <h4>수행 업무</h4>{bullets(["웹·모바일·C/S 애플리케이션 대상 모의해킹 및 취약점 분석","IoT 기기, IPTV 셋톱박스, 차량 통신 모듈 등 임베디드 환경 보안 진단","Android 애플리케이션 역공학 및 동적 분석으로 인증정보 저장, 앱 무결성, 디버깅 방어체계 검증","MQTT, WebSocket, WebRTC 등 실시간 통신 프로토콜의 인증·접근통제 취약점 분석","취약점 재현과 영향도 분석을 바탕으로 기술적 대응 방안과 보안 개선 보고서 작성"])}
-  <h4>주요 성과</h4>{bullets(["하드코딩된 API 인증정보 분석으로 약 80만 명 규모의 개인정보 노출 가능 위험 식별","차량 통신 모듈의 네트워크 통신 및 명령 처리 구조 분석으로 명령어 삽입 취약점 발견","IPTV 셋톱박스의 DIAL, SNMP, RTSP 프로토콜 분석으로 원격 제어 및 인증 미흡 문제 식별",f"버그바운티로 취약점 20건 제보, KISA KVE {NK}건 등록 (핵더챌린지 17건, 화이트햇투게더 3건)",f"WordPress 플러그인 취약점 {NC}건 CVE 등재 (Patchstack)",f"{AWARD} 대상(국토교통부 장관상) 수상 (SQL Injection, XSS, IDOR 등 약 60건 제보)"])}
+  <h4>주요 성과</h4>{bullets(["하드코딩된 API 인증정보 분석으로 약 80만 명 규모의 개인정보 노출 가능 위험 식별","차량 통신 모듈의 네트워크 통신 및 명령 처리 구조 분석으로 명령어 삽입 취약점 발견","IPTV 셋톱박스의 DIAL, SNMP, RTSP 프로토콜 분석으로 원격 제어 및 인증 미흡 문제 식별",f"버그바운티로 취약점 20건 제보, KISA KVE {NK}건 등록 (핵더챌린지 17건, 화이트햇투게더 3건)",f"WordPress 플러그인 취약점 {NC}건 CVE 등재 (Patchstack · WPScan)",f"{AWARD} 대상(국토교통부 장관상) 수상 (SQL Injection, XSS, IDOR 등 약 60건 제보)"])}
   <p style="margin-top:8px"><b style="color:var(--teal)">사용 기술</b>&nbsp; Python, Kali Linux, Android, Burp Suite, Frida</p>
 </section>
 
@@ -152,12 +152,12 @@ table{{width:100%;border-collapse:collapse}}
   {project("02","IPTV 셋톱박스 보안 취약점 분석","2026","IPTV 셋톱박스 펌웨어, 네트워크 프로토콜, 관리자 API","Linux, Wireshark, SNMP, RTSP, Python, Firmware Analysis",["펌웨어와 네트워크 프로토콜 분석으로 원격 제어 기능 검증","인증정보 처리 방식과 중요정보 노출 가능성 점검","DIAL, SNMP, RTSP 및 관리자 API 분석"],"인증·접근통제 미흡과 암호화 키 관리 취약점을 발견하고 원격 제어 위험을 식별했습니다.")}
   {project("03","차량 통신 모듈 보안 진단","2026","차량 통신 모듈의 네트워크 구조와 명령 처리 과정","Network Analysis, Python, Embedded Security",["통신 모듈의 네트워크 구조와 명령 처리 흐름 분석","명령어 삽입 및 비인가 제어 가능성 검증","공격 시나리오 재현으로 취약점 영향도 평가"],"명령어 삽입 취약점을 발견하고, 재현 결과를 바탕으로 대응 방안을 도출했습니다.")}
   {project("04","웹·모바일 애플리케이션 취약점 분석","2024 – 2025","웹 서비스 및 모바일 애플리케이션","Burp Suite, Frida, JavaScript, Android, OWASP",["인증 및 인가 미흡, XSS 취약점 분석","중요정보 노출과 취약한 인증정보 관리 점검","취약점 재현 결과를 바탕으로 위험도 평가"],"개발 및 운영 환경에 바로 적용할 수 있는 개선 방안을 제시했습니다.")}
-  {project("05","버그바운티 및 보안 취약점 연구","지속 활동","다양한 서비스와 시스템","Web Security, Vulnerability Research, Python",["KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 취약점 제보","Patchstack을 통해 WordPress 플러그인 취약점 제보",f"{AWARD}에서 SQL Injection, XSS, IDOR 등 약 60건 제보"],f"KVE {NK}건 등록, CVE {NC}건 발견자 등재, {AWARD} 대상(국토교통부 장관상)을 수상했습니다.")}
+  {project("05","버그바운티 및 보안 취약점 연구","지속 활동","다양한 서비스와 시스템","Web Security, Vulnerability Research, Python",["KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 취약점 제보","Patchstack·WPScan을 통해 WordPress 플러그인 취약점 제보",f"{AWARD}에서 SQL Injection, XSS, IDOR 등 약 60건 제보"],f"KVE {NK}건 등록, CVE {NC}건 발견자 등재, {AWARD} 대상(국토교통부 장관상)을 수상했습니다.")}
 </section>
 
 <section class="page">
   <h2><span class="n">05</span>CVE &amp; KVE</h2>
-  <h3 style="margin-top:4px">CVE {NC}건 · Patchstack</h3>
+  <h3 style="margin-top:4px">CVE {NC}건 · Patchstack · WPScan</h3>
   <p class="sub">WordPress 플러그인 취약점 · 모든 기록에 발견자 "Kang MinSeok (AhnLab)" 표기 · cve.org 공개 기록</p>
   <table class="grid small"><thead><tr><th>공개일</th><th>CVE 번호</th><th>대상 플러그인</th><th>취약점 종류</th><th>CVSS</th><th>CWE</th></tr></thead><tbody>{cve_rows}</tbody></table>
   <h3 style="margin-top:26px;break-after:avoid">KVE {NK}건 · 한국인터넷진흥원(KISA)</h3>
