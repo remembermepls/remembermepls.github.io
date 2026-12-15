@@ -115,11 +115,10 @@ def main(path):
                       for r in rows)
     s = s[:m.start(1)] + body + s[m.end(1):]
 
-    n, ids = len(rows), [r[1] for r in rows]
-    link = lambda i: f'<a href="#cve" style="color:var(--mint);white-space:nowrap">{i}</a>'
+    n = len(rows)
     subs = [
-        (r"CVE \d+건\((.*?)\)에 발견자로", f"CVE {n}건(" + ", ".join(map(link, ids)) + ")에 발견자로"),
-        (r'취약점 \d+건 CVE 등재 \((.*?)\)"', f"취약점 {n}건 CVE 등재 (" + ", ".join(ids) + ')"'),
+        (r"제보해 CVE \d+건에 발견자로", f"제보해 CVE {n}건에 발견자로"),
+        (r'취약점 \d+건 CVE 등재"', f'취약점 {n}건 CVE 등재"'),
         (r"<b>\d+</b><span>건 CVE 등재", f"<b>{n}</b><span>건 CVE 등재"),
         (r"CVE \d+건 · ", f"CVE {n}건 · "),
         (r"을 통해 CVE \d+건에", f"을 통해 CVE {n}건에"),
