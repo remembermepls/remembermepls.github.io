@@ -75,6 +75,7 @@ table{{width:100%;border-collapse:collapse}}
 .result{{margin:4px 0 0;background:var(--tint);border-left:3px solid var(--navy);padding:6px 10px}}
 .proj{{break-inside:avoid}}
 .muted{{color:var(--muted)}}
+.hl{{color:var(--teal);font-weight:700}}
 /* cover */
 .cover{{height:255mm;display:flex;flex-direction:column;justify-content:center}}
 .eyebrow{{letter-spacing:.5em;color:var(--teal);font-weight:700;font-size:9pt}}
@@ -119,7 +120,7 @@ table{{width:100%;border-collapse:collapse}}
   <h4>자기소개</h4>
   <p>웹·모바일 애플리케이션부터 IoT 기기, 차량 통신 모듈까지 폭넓은 환경에서 모의해킹과 취약점 진단을 수행해 온 정보보안 컨설턴트입니다.</p>
   <p>네트워크 패킷 분석, 펌웨어 역공학, 동적 디버깅으로 복잡한 시스템의 보안 문제를 분석하고, 실제로 공격이 가능한지 검증해 왔습니다. 하드코딩된 인증정보, 인증·접근통제 미흡, 중요정보 노출 같은 취약점을 찾아 개선 방안을 제시했습니다.</p>
-  <p>버그바운티로 취약점 20건을 제보해 KISA로부터 KVE 번호 {NK}건을 받았고, WordPress 플러그인 취약점을 제보해 CVE {NC}건에 발견자로 등재되었습니다. {AWARD}에서는 SQL Injection, XSS, IDOR 등 약 60건을 제보해 대상(국토교통부 장관상)을 받았습니다. CISA와 정보보안기사 자격을 바탕으로 기술 진단을 넘어 보안 거버넌스와 IT 감사 영역으로 전문성을 넓히고 있습니다.</p>
+  <p>버그바운티로 취약점 20건을 제보해 KISA로부터 <b class="hl">KVE 번호 {NK}건</b>을 받았고, WordPress 플러그인 취약점을 제보해 <b class="hl">CVE {NC}건</b>에 발견자로 등재되었습니다. {AWARD}에서는 SQL Injection, XSS, IDOR 등 <b class="hl">약 60건</b>을 제보해 <b class="hl">대상(국토교통부 장관상)</b>을 받았습니다. CISA와 정보보안기사 자격을 바탕으로 기술 진단을 넘어 보안 거버넌스와 IT 감사 영역으로 전문성을 넓히고 있습니다.</p>
   <h4>진단 수행 방식</h4>
   <div class="steps">
     <div><small>STEP 1</small><b>구조 분석</b><span>통신 구조·프로토콜 파악</span></div>
