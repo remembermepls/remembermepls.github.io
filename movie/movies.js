@@ -1,10 +1,8 @@
 // 이모지 영화 맞추기: 관리자 페이지와 참가자 페이지가 함께 쓰는 설정과 문제 목록.
 
-// 실시간 중계 서버(ntfy.sh, 무료·가입 불필요)와 채널 이름.
-// 채널 이름을 아는 사람은 누구나 메시지를 보낼 수 있으니, 바꾸고 싶으면 아무도 모를 문자열로 바꾸세요.
-// (단, 참가자 페이지는 아래 목록에 있는 번호만 화면에 띄우므로 엉뚱한 내용이 나오지는 않습니다.)
-window.RELAY = "https://ntfy.sh";
-window.TOPIC = "emoji-movie-iyayd3admwes";
+// 실시간 문제 전달: Firebase Realtime Database의 live/movie 를 쓴다 (공통 모듈 /live-relay.js).
+// 예전에는 ntfy.sh를 썼지만 2026년 12월 무료 발송이 막혀서 옮겼다.
+window.LIVE_KEY = "movie";
 
 // 이모지는 영화 제목이 아니라 줄거리·명장면·소품을 순서대로 옮긴 것입니다(4~5개).
 // genre(장르)와 year(처음 개봉한 연도)는 관리자가 힌트 버튼을 누르면 차례로 참가자에게 보여 줍니다.
@@ -263,38 +261,12 @@ window.reduceState = (state, msg) => {
 // 채널 구독: 처음 접속하면 최근 12시간 기록으로 현재 상태를 맞추고, 그 뒤로는 실시간으로 받는다.
 // onMsg(msg, isLive), onStatus("live" | "connecting" | "offline")
 window.subscribe = (onMsg, onStatus) => {
-  const base = `${window.RELAY}/${encodeURIComponent(window.TOPIC)}`;
-  let es = null, lastId = null, retry = 1000;
-
-  const handle = (data, live) => {
-    let ev;
-    try { ev = JSON.parse(data); } catch (e) { return; }
-    if (ev.event !== "message") return;
-    lastId = ev.id;
-    onMsg(window.parseMsg(ev.message), live);
-  };
-
-  const connect = () => {
-    onStatus("connecting");
-    // 놓친 메시지가 있으면 마지막으로 받은 것 이후부터 다시 받는다.
-    es = new EventSource(`${base}/sse${lastId ? `?since=${encodeURIComponent(lastId)}` : ""}`);
-    es.onopen = () => { retry = 1000; onStatus("live"); };
-    es.onmessage = e => handle(e.data, true);
-    es.onerror = () => {
-      es.close();
-      onStatus("offline");
-      setTimeout(connect, retry);
-      retry = Math.min(retry * 2, 15000);
-    };
-  };
-
-  fetch(`${base}/json?poll=1&since=12h`)
-    .then(r => (r.ok ? r.text() : ""))
-    .then(text => text.split("\n").filter(Boolean).forEach(line => handle(line, false)))
-    .catch(() => {})
-    .finally(connect);
+  onStatus("connecting");
+  import("/live-relay.js")
+    .then((r) => r.subscribe(window.LIVE_KEY, (raw, live) => onMsg(window.parseMsg(raw), live), onStatus))
+    .catch(() => onStatus("offline"));
 };
 
+// 화면 비우기(c)는 쌓인 기록도 함께 정리한다
 window.publish = msg =>
-  fetch(`${window.RELAY}/${encodeURIComponent(window.TOPIC)}`, { method: "POST", body: JSON.stringify(msg) })
-    .then(r => { if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status }); });
+  import("/live-relay.js").then((r) => r.publish(window.LIVE_KEY, JSON.stringify(msg), msg.t === "c"));

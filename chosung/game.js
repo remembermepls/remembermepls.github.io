@@ -4,10 +4,9 @@
 //   (정답 공개를 누르면 그때 제목이 전송됩니다.)
 
 window.CS = (() => {
-  // 실시간 중계 서버(ntfy.sh, 무료·가입 불필요)와 채널 이름.
-  // 채널 이름을 아는 사람은 누구나 메시지를 보낼 수 있으니, 바꾸고 싶으면 아무도 모를 문자열로 바꾸세요.
-  const RELAY = "https://ntfy.sh";
-  const TOPIC = "chosung-movie-civf5q2f0lu9";
+  // 실시간 문제 전달: Firebase Realtime Database의 live/chosung 을 쓴다 (공통 모듈 /live-relay.js).
+  // 예전에는 ntfy.sh를 썼지만 2026년 12월 무료 발송이 막혀서 옮겼다.
+  const LIVE_KEY = "chosung";
 
   const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
   const SYLLABLE = /[가-힣]/;
@@ -62,40 +61,15 @@ window.CS = (() => {
   // 채널 구독: 처음 접속하면 최근 12시간 기록으로 현재 상태를 맞추고, 그 뒤로는 실시간으로 받는다.
   // onMsg(msg, isLive), onStatus("live" | "connecting" | "offline")
   const subscribe = (onMsg, onStatus) => {
-    const base = `${RELAY}/${encodeURIComponent(TOPIC)}`;
-    let es = null, lastId = null, retry = 1000;
-
-    const handle = (data, live) => {
-      let ev;
-      try { ev = JSON.parse(data); } catch (e) { return; }
-      if (ev.event !== "message") return;
-      lastId = ev.id;
-      onMsg(parseMsg(ev.message), live);
-    };
-
-    const connect = () => {
-      onStatus("connecting");
-      es = new EventSource(`${base}/sse${lastId ? `?since=${encodeURIComponent(lastId)}` : ""}`);
-      es.onopen = () => { retry = 1000; onStatus("live"); };
-      es.onmessage = e => handle(e.data, true);
-      es.onerror = () => {
-        es.close();
-        onStatus("offline");
-        setTimeout(connect, retry);
-        retry = Math.min(retry * 2, 15000);
-      };
-    };
-
-    fetch(`${base}/json?poll=1&since=12h`)
-      .then(r => (r.ok ? r.text() : ""))
-      .then(text => text.split("\n").filter(Boolean).forEach(line => handle(line, false)))
-      .catch(() => {})
-      .finally(connect);
+    onStatus("connecting");
+    import("/live-relay.js")
+      .then(r => r.subscribe(LIVE_KEY, (raw, live) => onMsg(parseMsg(raw), live), onStatus))
+      .catch(() => onStatus("offline"));
   };
 
+  // 화면 비우기(c)는 쌓인 기록도 함께 정리한다
   const publish = msg =>
-    fetch(`${RELAY}/${encodeURIComponent(TOPIC)}`, { method: "POST", body: JSON.stringify(msg) })
-      .then(r => { if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status }); });
+    import("/live-relay.js").then(r => r.publish(LIVE_KEY, JSON.stringify(msg), msg.t === "c"));
 
   const statusText = s => s === "live" ? "실시간 연결됨" : s === "connecting" ? "연결 중…" : "재연결 중…";
 
