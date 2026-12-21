@@ -305,7 +305,7 @@ function post(msg, okText) {
     .then(() => { toast(okText); return true; })
     .catch(e => {
       toast(e.status === 429
-        ? "전송 한도를 넘었어요 (ntfy.sh 무료: 인터넷 주소(IP)당 12시간에 250개). 잠시 후 다시 시도하거나 다른 네트워크(예: 휴대폰 데이터)에서 보내 주세요."
+        ? "전송 한도를 넘었어요. 잠시 후 다시 시도해 주세요."
         : `전송하지 못했어요 (${e.message}). 인터넷 연결을 확인해 주세요.`, true);
       return false;
     })

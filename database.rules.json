@@ -258,6 +258,18 @@
           ".validate": "newData.isNumber()"
         }
       }
+    },
+    "live": {
+      "$game": {
+        ".read": true,
+        ".validate": "$game === 'movie' || $game === 'chosung'",
+        "msgs": {
+          ".write": true,
+          "$id": {
+            ".validate": "newData.hasChildren(['m', 'at']) && newData.child('m').isString() && newData.child('m').val().length <= 500 && newData.child('at').isNumber()"
+          }
+        }
+      }
     }
   }
 }
