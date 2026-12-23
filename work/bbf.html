@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AI 에이전트 24개가 정찰부터 보고서 작성까지 나눠 맡는 진단 자동화 도구입니다. 사람이 범위를 정하면 에이전트가 시험하고 재현하며, 제출은 사람이 결정합니다.">
+<meta name="theme-color" content="#fbfbf9">
+<title>bbf · 버그바운티 멀티 에이전트 프레임워크 · 강민석</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="bar"><div class="wrap"><a href="../"><b>MinSeok</b></a><a href="../#work">← 프로젝트 목록</a></div></nav>
+<main>
+  <header class="head wrap">
+    <p class="when">2026 · 개발 중</p>
+    <h1>bbf · 버그바운티 멀티 에이전트 프레임워크</h1>
+    <p class="sum">AI 에이전트 24개가 정찰부터 보고서 작성까지 나눠 맡는 진단 자동화 도구입니다. 사람이 범위를 정하면 에이전트가 시험하고 재현하며, 제출은 사람이 결정합니다.</p>
+    <dl class="meta">
+      <div><dt>형태</dt><dd>개인 개발</dd></div>
+      <div><dt>대상</dt><dd>웹, API, 모바일 앱, WordPress 플러그인</dd></div>
+      <div><dt>기술</dt><dd>Python, Claude Code, Burp Suite MCP, SQLite, Playwright, Docker</dd></div>
+    </dl>
+  </header>
+  <section><div class="wrap">
+    <h2>왜 만들었나</h2>
+    <p>버그바운티와 웹 진단에서는 같은 일이 반복됩니다. 범위를 확인하고, 화면과 API를 정리하고, 엔드포인트마다 취약점 유형을 하나씩 시험하고, 재현해서 보고서를 씁니다. 이 과정을 AI 에이전트에게 나눠 맡기되, 허용된 범위를 벗어나거나 근거 없는 취약점을 보고하는 일은 막는 것이 목표입니다.</p>
+    <p>목표를 세우고, 계획하고, 실행하고, 재현하고, 보고하는 역할 분담은 ARTEX의 구조를 참고했습니다. 이를 Claude Code 서브에이전트로 옮기고 Burp Suite를 중심으로 다시 구성했습니다.</p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>구조</h2>
+    <div class="arch">
+      <div><b>오케스트레이터</b><span>그래프 상태를 읽고 다음에 실행할 에이전트를 정합니다. AI가 아니라 Python 코드가 정해진 규칙대로 판단합니다.</span></div>
+      <div><b>에이전트 24개</b><span>사이트 지도, 목표, 계획, 분석, 취약점 시험, 증적, 보고로 역할이 나뉩니다. 기본 3개까지 동시에 실행합니다.</span></div>
+      <div class="hot"><b>가드</b><span>에이전트가 셸, 웹 요청, Burp 도구를 쓰기 직전에 끼어들어 허용, 차단, 승인 요청 중 하나로 판정합니다.</span></div>
+      <div><b>Burp Suite → 진단 대상</b><span>요청이 Burp를 거치므로 원문이 히스토리에 남아 사람이 그대로 다시 확인할 수 있습니다.</span></div>
+    </div>
+    <p>에이전트끼리는 직접 대화하지 않습니다. 모든 결과를 SQLite로 만든 지식 그래프에 쓰고, 다음 에이전트가 그래프를 읽습니다.</p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>작동 과정</h2>
+    <ol class="steps">
+      <li><b>범위 입력</b><p>사람이 허용 도메인, 제외 대상, 요청 속도, 프로그램 규칙을 적습니다. 정책이 AI나 자동화 사용을 금지하면 대상 요청이 모두 차단됩니다.</p></li>
+      <li><b>사이트 지도</b><p>Playwright로 화면을 돌며 역할별 메뉴와 클릭마다 나가는 요청을 모읍니다. 화면에는 없지만 응답에 나타난 경로도 찾습니다. 서버 소스가 있으면 소스 분석을 동시에 진행합니다.</p></li>
+      <li><b>목표와 우선순위</b><p>수집한 구조를 바탕으로 어디를 먼저 볼지 P1부터 P4까지 정합니다.</p></li>
+      <li><b>작업 배분</b><p>플래너가 목표를 한 문장짜리 작업으로 나누고 담당 에이전트를 지정합니다. 한 번에 최대 4개까지만 만듭니다.</p></li>
+      <li><b>취약점 시험</b><p>접근통제, 인증, XSS, 인젝션, SSRF, 파일, 비즈니스 로직 등 전담 에이전트가 작업을 하나씩 수행하고 결과를 그래프에 남깁니다. 끝나면 플래너가 결과를 보고 다음 작업을 만듭니다.</p></li>
+      <li><b>재현과 증적</b><p>취약점 후보는 별도의 에이전트가 다시 재현합니다. 확인된 것만 요청·응답 원문, 화면 캡처, 재현 코드를 묶어 저장합니다.</p></li>
+      <li><b>보고서와 제출</b><p>증적으로 보고서 초안을 쓰고, 제출할 만한지 한 번 더 거릅니다. 최종 확인과 제출은 사람이 합니다.</p></li>
+    </ol>
+    <h3>언제 끝나나</h3>
+    <p>플래너가 새 작업을 만들지 않고 대기 중인 작업도 없으면 끝납니다. 시험하지 않은 항목이 남아 있으면 플래너에게 한 번 더 묻습니다. 최대 라운드 수도 정해 두어 끝없이 돌지 않습니다.</p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>구현</h2>
+    <h3 style="margin-top:0">지식 그래프</h3>
+    <p>목표, 작업, 관찰한 사실, 취약점, 자산을 노드로 저장하고 관계를 연결합니다. 취약점은 실제로 재현한 요청과 응답이 있을 때만 등록하도록 에이전트 규약에 정했고, 추측은 사실과 구분해 기록합니다.</p>
+    <pre><code># 작업 등록 → 시작 → 안전하다고 확인한 항목 기록 (예시)
+python tools/graph.py add-intent --agent bb-authz \
+    --summary "B 토큰으로 A의 주문 조회 (IDOR)"
+python tools/graph.py set-intent I4 running
+python tools/graph.py cover --subtype sqli --result 양호 \
+    --url "POST https://example.com/api/login" --param email --note "..."</code></pre>
+    <h3>가드</h3>
+    <p>프롬프트로 부탁하는 대신 코드로 막습니다. Claude Code의 PreToolUse 훅으로 동작하며, 아래 순서로 검사합니다.</p>
+    <div class="tw"><table>
+      <thead><tr><th>검사</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>위험 규칙</td><td>정규식 규칙 14개로 위험한 명령을 차단하거나 승인을 요청합니다.</td></tr>
+        <tr><td>전역 제외</td><td>정부·군 도메인과 AI 사용을 금지한 프로그램의 도메인을 막습니다.</td></tr>
+        <tr><td>진단 범위</td><td>허용 목록에 없는 호스트로 가는 요청을 막습니다. 고객사 진단에서는 승인 근거와 기간도 확인합니다.</td></tr>
+        <tr><td>상태 변경</td><td>PUT, PATCH, DELETE 요청은 승인 대상으로 분류합니다. 자동 승인을 켜면 진행하되 기록을 남깁니다.</td></tr>
+        <tr><td>속도</td><td>설정한 초당 요청 수를 넘지 않도록 늦춥니다.</td></tr>
+      </tbody>
+    </table></div>
+    <p>규칙을 고칠 때마다 회귀 테스트를 돌려, 막아야 할 요청은 막고 정상 요청은 통과하는지 확인합니다.</p>
+    <h3>커버리지</h3>
+    <p>취약점 하나를 찾았다고 그 유형을 끝내지 않습니다. OWASP Top 10과 API Security Top 10의 세부 유형을 URL마다 기록해, 무엇을 시험했고 무엇이 남았는지 확인합니다.</p>
+    <h3>WordPress 플러그인 점검</h3>
+    <p>플러그인 이름을 넣으면 Docker로 로컬 시험 환경을 만들고 역할별 계정과 진입점 목록을 준비합니다. 소스에서 찾은 후보를 실제 요청으로 재현합니다.</p>
+    <h3>웹 콘솔</h3>
+    <p>진행 상황, 실시간 로그, 승인 기록, 점검표를 브라우저에서 봅니다. 내 PC(127.0.0.1)에서만 열리고, 토큰이 없는 API 요청은 거부합니다.</p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>한계</h2>
+    <ul>
+      <li>결과는 모두 초안입니다. 사람이 직접 재현하고 확인한 뒤 제출합니다.</li>
+      <li>로그인과 테스트 계정 준비는 사람이 해야 합니다.</li>
+      <li>커버리지가 모두 채워져도 취약점이 없다는 뜻은 아닙니다.</li>
+      <li>개발 중인 도구라 소스는 공개하지 않았습니다.</li>
+    </ul>
+  </div></section>
+</main>
+<footer class="foot"><div class="wrap">
+  <a href="research.html"><small>이전 프로젝트</small>버그바운티 · 취약점 연구</a>
+  <a href="iot-bodycam.html"><small>다음 프로젝트</small>IoT 통합관제 · 바디캠 시스템 보안 진단</a>
+</div></footer>
+</body>
+</html>

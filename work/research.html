@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="공개된 서비스와 WordPress 플러그인의 취약점을 찾아 제보하고, KVE와 CVE로 등록하고 있습니다.">
+<meta name="theme-color" content="#fbfbf9">
+<title>버그바운티 · 취약점 연구 · 강민석</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="bar"><div class="wrap"><a href="../"><b>MinSeok</b></a><a href="../#work">← 프로젝트 목록</a></div></nav>
+<main>
+  <header class="head wrap">
+    <p class="when">지속 활동</p>
+    <h1>버그바운티 · 취약점 연구</h1>
+    <p class="sum">공개된 서비스와 WordPress 플러그인의 취약점을 찾아 제보하고, KVE와 CVE로 등록하고 있습니다.</p>
+    <dl class="meta">
+      <div><dt>제보처</dt><dd>KISA(핵더챌린지, 화이트햇투게더), Patchstack, WPScan</dd></div>
+      <div><dt>기술</dt><dd>웹 보안, 소스 분석, Python</dd></div>
+    </dl>
+  </header>
+  <section><div class="wrap">
+    <h2>무엇을 찾나</h2>
+    <ul>
+      <li>플러그인에서 권한 검사가 빠진 기능(Broken Access Control)</li>
+      <li>XSS와 콘텐츠 삽입</li>
+      <li>민감정보 노출, 권한 상승, 파일 삭제, 객체 주입</li>
+    </ul>
+  </div></section>
+  <section><div class="wrap">
+    <h2>진행 과정</h2>
+    <ol class="steps">
+      <li><b>진입점 찾기</b><p>로그인하지 않은 사용자나 낮은 권한으로 호출할 수 있는 기능을 찾습니다.</p></li>
+      <li><b>소스 추적</b><p>입력값이 권한 검사를 거쳐 위험한 함수까지 어떻게 이어지는지 따라갑니다.</p></li>
+      <li><b>로컬 재현</b><p>내 PC의 시험 환경에서 실제로 동작하는지 확인합니다.</p></li>
+      <li><b>제보</b><p>재현 절차와 영향을 정리해 제보하고, 공개되면 번호를 기록합니다.</p></li>
+    </ol>
+    <p style="margin-top:24px">이 과정의 반복 작업을 줄이려고 <a href="bbf.html">bbf</a>를 만들고 있습니다.</p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>결과</h2>
+    <p>KISA에서 KVE 번호 20건을 받았고, 「2026년 제8회 TS 보안 허점을 찾아라!」에서 대상(국토교통부 장관상)을 수상했습니다. CVE 목록은 매일 갱신되며 <a href="../#cve">CVE &amp; KVE</a>에서 볼 수 있습니다.</p>
+  </div></section>
+</main>
+<footer class="foot"><div class="wrap">
+  <a href="web-mobile.html"><small>이전 프로젝트</small>웹 · 모바일 애플리케이션 취약점 분석</a>
+  <a href="bbf.html"><small>다음 프로젝트</small>bbf · 버그바운티 멀티 에이전트 프레임워크</a>
+</div></footer>
+</body>
+</html>

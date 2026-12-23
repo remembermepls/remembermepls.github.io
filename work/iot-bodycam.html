@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="모바일 앱, 관제 서버, 바디캠 단말이 주고받는 통신을 분석하고 구간마다 인증과 접근통제가 제대로 동작하는지 검증했습니다.">
+<meta name="theme-color" content="#fbfbf9">
+<title>IoT 통합관제 · 바디캠 시스템 보안 진단 · 강민석</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="bar"><div class="wrap"><a href="../"><b>MinSeok</b></a><a href="../#work">← 프로젝트 목록</a></div></nav>
+<main>
+  <header class="head wrap">
+    <p class="when">2026</p>
+    <h1>IoT 통합관제 · 바디캠 시스템 보안 진단</h1>
+    <p class="sum">모바일 앱, 관제 서버, 바디캠 단말이 주고받는 통신을 분석하고 구간마다 인증과 접근통제가 제대로 동작하는지 검증했습니다.</p>
+    <dl class="meta">
+      <div><dt>대상</dt><dd>모바일 앱, 관제 서버, 바디캠 단말</dd></div>
+      <div><dt>기술</dt><dd>Android, Frida, MQTT, RTSP, WebSocket, Python</dd></div>
+    </dl>
+  </header>
+  <section><div class="wrap">
+    <h2>무엇을 확인했나</h2>
+    <ul>
+      <li>MQTT, RTSP, WebSocket 구간에서 인증 없이 접근하거나 권한을 넘어설 수 있는지</li>
+      <li>앱이 인증정보를 어디에 어떻게 저장하는지</li>
+      <li>앱의 무결성 검증과 디버깅 방어가 우회되는지</li>
+    </ul>
+  </div></section>
+  <section><div class="wrap">
+    <h2>진행 과정</h2>
+    <ol class="steps">
+      <li><b>통신 구조 파악</b><p>앱, 서버, 단말 사이에 어떤 프로토콜이 오가는지 정리해 점검할 구간을 나눴습니다.</p></li>
+      <li><b>앱 역공학</b><p>Android 앱을 정적으로 분석해 인증정보 저장 방식과 통신 코드를 확인했습니다.</p></li>
+      <li><b>동적 분석</b><p>Frida로 실행 중인 앱의 동작을 관찰하며 무결성 검증과 디버깅 방어체계를 평가했습니다.</p></li>
+      <li><b>프로토콜 검증</b><p>MQTT, RTSP, WebSocket의 인증과 접근통제를 구간별로 시험했습니다.</p></li>
+      <li><b>개선안 정리</b><p>단말, 앱, 서버로 나눠 개선 방안을 도출했습니다.</p></li>
+    </ol>
+  </div></section>
+  <section><div class="wrap">
+    <h2>결과</h2>
+    <p>실시간 통신 구간의 인증·접근통제 수준을 검증하고, 단말·앱·서버 구간별 개선 방안을 제시했습니다.</p>
+    <p>고객사와 제품, 세부 취약점 정보는 공개하지 않습니다.</p>
+  </div></section>
+</main>
+<footer class="foot"><div class="wrap">
+  <a href="bbf.html"><small>이전 프로젝트</small>bbf · 버그바운티 멀티 에이전트 프레임워크</a>
+  <a href="iptv.html"><small>다음 프로젝트</small>IPTV 셋톱박스 보안 취약점 분석</a>
+</div></footer>
+</body>
+</html>

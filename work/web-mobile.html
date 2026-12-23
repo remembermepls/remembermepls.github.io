@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="웹 서비스와 모바일 앱을 대상으로 인증·인가, XSS, 중요정보 노출을 점검하고 위험도와 개선 방안을 정리했습니다.">
+<meta name="theme-color" content="#fbfbf9">
+<title>웹 · 모바일 애플리케이션 취약점 분석 · 강민석</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="bar"><div class="wrap"><a href="../"><b>MinSeok</b></a><a href="../#work">← 프로젝트 목록</a></div></nav>
+<main>
+  <header class="head wrap">
+    <p class="when">2024 — 2025</p>
+    <h1>웹 · 모바일 애플리케이션 취약점 분석</h1>
+    <p class="sum">웹 서비스와 모바일 앱을 대상으로 인증·인가, XSS, 중요정보 노출을 점검하고 위험도와 개선 방안을 정리했습니다.</p>
+    <dl class="meta">
+      <div><dt>대상</dt><dd>웹 서비스, 모바일 애플리케이션</dd></div>
+      <div><dt>기술</dt><dd>Burp Suite, Frida, JavaScript, Android, OWASP</dd></div>
+    </dl>
+  </header>
+  <section><div class="wrap">
+    <h2>무엇을 확인했나</h2>
+    <ul>
+      <li>다른 사용자의 데이터나 관리자 기능에 접근할 수 있는지</li>
+      <li>입력값이 스크립트로 실행되는지(XSS)</li>
+      <li>응답이나 앱 안에 중요정보와 인증정보가 노출되는지</li>
+    </ul>
+  </div></section>
+  <section><div class="wrap">
+    <h2>진행 과정</h2>
+    <ol class="steps">
+      <li><b>기능과 요청 파악</b><p>Burp Suite로 화면별 요청과 권한 구조를 정리했습니다.</p></li>
+      <li><b>웹 취약점 점검</b><p>OWASP 기준으로 인증·인가 미흡과 XSS를 분석했습니다.</p></li>
+      <li><b>모바일 앱 분석</b><p>Android 앱을 Frida로 동적 분석해 인증정보 관리와 중요정보 노출을 점검했습니다.</p></li>
+      <li><b>재현과 위험도 평가</b><p>취약점을 재현하고 그 결과로 위험도를 평가했습니다.</p></li>
+    </ol>
+  </div></section>
+  <section><div class="wrap">
+    <h2>결과</h2>
+    <p>개발·운영 환경에 맞춰 바로 적용할 수 있는 개선 방안을 제시했습니다.</p>
+    <p>고객사와 제품, 세부 취약점 정보는 공개하지 않습니다.</p>
+  </div></section>
+</main>
+<footer class="foot"><div class="wrap">
+  <a href="vehicle.html"><small>이전 프로젝트</small>차량 통신 모듈 보안 진단</a>
+  <a href="research.html"><small>다음 프로젝트</small>버그바운티 · 취약점 연구</a>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,72 @@
+/* Project detail pages. Same palette and type as ../index.html */
+:root{
+  color-scheme:light;
+  --bg:#fbfbf9;--panel:#f1f1ec;--line:#dfdfd8;
+  --fg:#171a18;--soft:#353b37;--muted:#535b56;--faint:#6f7671;
+  --accent:#2f7a12;
+  --display:"Space Grotesk","Noto Sans KR",system-ui,sans-serif;
+  --body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono","Cascadia Mono",Consolas,Menlo,"Noto Sans KR",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.75 var(--body);word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+::selection{background:var(--accent);color:var(--bg)}
+:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+.wrap{max-width:860px;margin-inline:auto;padding-inline:28px}
+
+.bar{border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;height:60px;font:400 13px var(--mono)}
+.bar a{text-decoration:none;color:var(--muted)}
+.bar a:hover{color:var(--accent)}
+.bar b{font:700 16px/1 var(--display);letter-spacing:-.02em;color:var(--fg)}
+
+.head{padding-block:72px 56px}
+.when{margin:0 0 14px;font:400 13px var(--mono);color:var(--accent)}
+h1{margin:0 0 20px;font:700 clamp(30px,5vw,48px)/1.15 var(--display);letter-spacing:-.035em;text-wrap:balance}
+.sum{margin:0;max-width:62ch;font-size:16px;color:var(--soft)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px 32px;margin:36px 0 0;padding-top:24px;border-top:1px solid var(--line)}
+.meta dt{font:500 12px var(--mono);color:var(--faint)}
+.meta dd{margin:4px 0 0;font-size:14px}
+
+section{padding-block:48px;border-top:1px solid var(--line)}
+h2{margin:0 0 20px;font:700 26px/1.2 var(--display);letter-spacing:-.03em}
+h3{margin:32px 0 8px;font:700 17px/1.4 var(--display);letter-spacing:-.01em}
+p{margin:0 0 14px;max-width:66ch;color:var(--soft)}
+section ul{margin:0;padding-left:18px;color:var(--soft)}
+section li{margin:6px 0;max-width:66ch}
+section ul li::marker{color:var(--faint)}
+code{padding:1px 5px;border-radius:3px;background:var(--panel);font:400 .88em var(--mono)}
+pre{margin:18px 0;padding:16px 18px;overflow-x:auto;border:1px solid var(--line);border-radius:3px;background:var(--panel);font:400 12.5px/1.7 var(--mono)}
+pre code{padding:0;background:none;font:inherit}
+
+/* ordered process */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps>li{position:relative;max-width:none;margin:0;padding:0 0 28px 48px;counter-increment:s}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--accent);border-radius:50%;background:var(--bg);color:var(--accent);font:500 12px/1 var(--mono)}
+.steps>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:6px;width:1px;background:var(--line)}
+.steps>li:last-child{padding-bottom:0}
+.steps b{display:block;font:700 16px/1.75 var(--display)}
+.steps p{margin:2px 0 0;font-size:14.5px}
+
+/* architecture */
+.arch{display:grid;gap:10px;margin:0 0 24px}
+.arch div{padding:14px 18px;border:1px solid var(--line);border-radius:3px}
+.arch .hot{border-color:var(--accent)}
+.arch b{display:block;font:700 15px/1.5 var(--display)}
+.arch span{font-size:13.5px;color:var(--muted)}
+
+.tw{overflow-x:auto;margin:18px 0}
+table{width:100%;min-width:520px;border-collapse:collapse;font-size:14px}
+th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);text-align:left;font:500 12px var(--mono);color:var(--faint)}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft)}
+td:first-child{white-space:nowrap;font-weight:500;color:var(--fg)}
+
+.foot{border-top:1px solid var(--line);padding-block:28px 48px}
+.foot .wrap{display:flex;justify-content:space-between;gap:24px;font-size:14px}
+.foot a{text-decoration:none}
+.foot a:hover{color:var(--accent)}
+.foot a:last-child{text-align:right}
+.foot small{display:block;font:400 12px var(--mono);color:var(--faint)}
+@media (max-width:600px){.wrap{padding-inline:20px}.head{padding-block:48px 40px}section{padding-block:36px}}
