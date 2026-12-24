@@ -252,13 +252,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
         <div class="lead">
           <p>웹·모바일 애플리케이션 모의해킹을 주로 하는 정보보안 컨설턴트입니다. 안랩 컨설팅팀에서 웹 서비스와 Android 앱의 취약점을 찾아 실제 공격으로 이어지는지 확인하고, 개선 방안을 제안합니다.</p>
           <p>웹에서는 인증·인가와 XSS, SQL Injection을, 앱에서는 역공학과 동적 분석으로 인증정보 저장 방식과 무결성 검증을 살펴봅니다. IoT 기기, IPTV 셋톱박스, 차량 통신 모듈도 진단했습니다.</p>
-          <p>버그바운티도 꾸준히 합니다. KISA에서 <a href="#cve" style="color:var(--mint)">KVE 번호 20건</a>을 받았고, WordPress 플러그인 취약점을 제보해 <a href="#cve" style="color:var(--mint)">CVE 82건</a>에 발견자로 등재되었습니다. 2026년에는 「TS 보안 허점을 찾아라!」에서 <a href="#awards" style="color:var(--mint)">대상(국토교통부 장관상)</a>을 받았습니다.</p>
+          <p>버그바운티도 꾸준히 합니다. KISA에서 <a href="#cve" style="color:var(--mint)">KVE 번호 20건</a>을 받았고, WordPress 플러그인 취약점을 제보해 <a href="#cve" style="color:var(--mint)">CVE 85건</a>에 발견자로 등재되었습니다. 2026년에는 「TS 보안 허점을 찾아라!」에서 <a href="#awards" style="color:var(--mint)">대상(국토교통부 장관상)</a>을 받았습니다.</p>
         </div>
       </div>
       <div>
         <div class="facts about-facts" style="margin-top:8px">
           <div><b>3+</b><span>년 실무 경력</span></div>
-          <div><b>82</b><span>건 CVE 등재</span></div>
+          <div><b>85</b><span>건 CVE 등재</span></div>
           <div><b>20</b><span>건 KVE 등록 (KISA)</span></div>
           <div><b>7</b><span>개 전문 자격</span></div>
         </div>
@@ -302,7 +302,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
       <div class="bb" style="margin-top:0">
         <div class="bb-head">
           <div>
-            <div class="vid">CVE 82건 · Patchstack · WPScan</div>
+            <div class="vid">CVE 85건 · Patchstack · WPScan</div>
             <p class="bb-sub">WordPress 플러그인 취약점 · 모든 기록에 발견자로 강민석(AhnLab) 표기 · CVE 번호를 누르면 cve.org 공식 기록으로 이동합니다.</p>
           </div>
         </div>
@@ -412,7 +412,7 @@ const CAREER=[
    "웹·모바일 애플리케이션 모의해킹 및 취약점 분석",
    "하드코딩된 API 인증정보를 분석해 약 80만 명 규모의 개인정보 노출 위험 식별",
    "IoT 기기, IPTV 셋톱박스, 차량 통신 모듈 등 임베디드 환경 보안 진단",
-   "KISA KVE 20건 등록, WordPress 플러그인 취약점 82건 CVE 등재",
+   "KISA KVE 20건 등록, WordPress 플러그인 취약점 85건 CVE 등재",
    "「2026년 제8회 TS 보안 허점을 찾아라!」 대상(국토교통부 장관상) 수상"],
   tags:["Python","Kali Linux","Android","Burp Suite","Frida"]}
 ];
@@ -489,16 +489,19 @@ const VULNS=[
  ["2026-12-18","CVE-2026-152448","Charitable < 1.8.16","Content Injection","5.3",80],
  ["2026-12-20","CVE-2026-152494","Better Post & Filter Widgets for Elementor < 1.9.5","Content Injection","5.3",80],
  ["2026-12-21","CVE-2026-152519","Estatik < 4.3.10","Content Injection","5.3",80],
+ ["2026-12-23","CVE-2026-152526","Magazine Blocks < 1.8.14","Content Injection","5.3",80],
  ["2026-12-21","CVE-2026-152565","BuddyPress Docs < 2.2.9","Content Injection","5.3",80],
  ["2026-12-21","CVE-2026-152566","Search in Place < 1.5.9","Content Injection","5.3",80],
  ["2026-12-21","CVE-2026-152571","WowStore < 4.6.10","Content Injection","5.3",80],
+ ["2026-12-23","CVE-2026-156999","WP Travel Engine < 1.5.8","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157000","Locatoraid Store Locator < 3.9.77","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157126","Advance Product Search < 1.5.2","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157133","Academy LMS < 4.3.0","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157134","Bosa Elementor Addons and Templates for WooCommerce < 2.1.5","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157137","Marquee Addons for Elementor < 3.9.99","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157140","The Pack Elementor addons < 2.2.0","Content Injection","5.3",80],
- ["2026-12-22","CVE-2026-157183","Nexter Blocks < 5.0.19","Content Injection","5.3",80]
+ ["2026-12-22","CVE-2026-157183","Nexter Blocks < 5.0.19","Content Injection","5.3",80],
+ ["2026-12-23","CVE-2026-158656","Funnel Builder by FunnelKit < 3.20.0.2","Content Injection","5.3",80]
 ];
 const BOUNTY=[
  ["2025-08-09","KVE-2025-1027","SQL Injection",89],
@@ -537,7 +540,7 @@ const WORK=[
  {u:"iptv",yr:"2026",t:"IPTV 셋톱박스 보안 취약점 분석",d:"펌웨어와 네트워크 프로토콜을 분석해 원격 제어 기능, 인증정보 처리, 중요정보 노출 가능성을 검증했습니다. DIAL, SNMP, RTSP와 관리자 API에서 인증·접근통제 미흡과 암호화 키 관리 취약점을 발견했습니다.",tags:["Linux","Wireshark","SNMP","RTSP","Python","Firmware"]},
  {u:"vehicle",yr:"2026",t:"차량 통신 모듈 보안 진단",d:"차량 통신 모듈의 네트워크 구조와 명령 처리 과정을 분석해 명령어 삽입과 비인가 제어 가능성을 검증했습니다. 공격 시나리오를 재현해 영향도를 평가하고 대응 방안을 도출했습니다.",tags:["Network Analysis","Python","Embedded Security"]},
  {u:"web-mobile",yr:"2024 — 2025",t:"웹 · 모바일 애플리케이션 취약점 분석",d:"인증·인가 미흡, XSS, 중요정보 노출, 취약한 인증정보 관리 등을 분석했습니다. 재현 결과로 위험도를 평가하고 개발·운영 환경에 맞는 개선 방안을 제시했습니다.",tags:["Burp Suite","Frida","JavaScript","Android","OWASP"]},
- {u:"research",yr:"지속 활동",t:"버그바운티 · 취약점 연구",d:"여러 서비스와 시스템의 취약점을 연구하고 제보하고 있습니다. KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 KVE 20건을 등록했고, Patchstack·WPScan을 통해 CVE 82건에 발견자로 등재되었습니다.",tags:["Web Security","Vulnerability Research","Python"]}
+ {u:"research",yr:"지속 활동",t:"버그바운티 · 취약점 연구",d:"여러 서비스와 시스템의 취약점을 연구하고 제보하고 있습니다. KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 KVE 20건을 등록했고, Patchstack·WPScan을 통해 CVE 85건에 발견자로 등재되었습니다.",tags:["Web Security","Vulnerability Research","Python"]}
 ];
 
 /* ===== render ===== */
