@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="강민석 · 정보보안 컨설턴트 / 모의해킹 및 취약점 분석 전문가">
 <meta name="theme-color" content="#fbfbf9">
+<script src="theme.js?v=1"></script>
 <title>강민석 · Security Consultant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Layout: sticky top bar (monogram + nav) over one long scroll; hairline-divided, numbered sections; one accent colour */
+/* Layout: fixed left menu (a sticky top bar on phones) beside one long scroll; hairline-divided, numbered sections; one accent colour */
 :root{
   color-scheme:light;
   --bg:#fbfbf9;
@@ -30,6 +31,7 @@
   --maxw:1080px;
   --gut:28px;
 }
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121513;--panel:#1c211e;--line:#303733;--fg:#eef0ec;--soft:#cdd2cd;--muted:#a7afa9;--faint:#8b948d;--rail:#121513;--mint:#8ecb69}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:60px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.75 var(--body);word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -37,7 +39,7 @@ a{color:inherit}
 ::selection{background:var(--mint);color:var(--bg)}
 :focus-visible{outline:1px solid var(--mint);outline-offset:3px}
 
-/* ---------- top bar ---------- */
+/* ---------- menu: top bar on phones, left column from 761px ---------- */
 .rail{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;height:60px;padding-inline:max(var(--gut),calc((100% - var(--maxw))/2 + var(--gut)));background:color-mix(in srgb,var(--rail) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
 .mono{display:grid;place-items:center;width:24px;height:24px;border-radius:3px;background:var(--mint);color:var(--bg);font:700 14px/1 var(--display)}
@@ -45,12 +47,18 @@ a{color:inherit}
 .brand small{font:400 11px/1 var(--mono);color:var(--faint)}
 .nav{display:flex;gap:2px;margin-left:auto;min-width:0;overflow-x:auto;scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}
-.nav a{padding:6px 9px;border-radius:3px;color:var(--muted);text-decoration:none;font:400 12px var(--mono);white-space:nowrap;transition:color .15s}
+.nav a{padding:6px 9px;border-radius:3px;color:var(--muted);text-decoration:none;font:400 12px var(--mono);white-space:nowrap;transition:color .15s,background .15s,padding .15s}
 .nav a:hover{color:var(--fg)}
-.nav a.on{color:var(--mint)}
+.nav a.on{background:var(--mint);color:var(--bg);font-weight:500}
 .social{display:flex;gap:14px;padding-left:18px;border-left:1px solid var(--line);flex:none}
 .social a{color:var(--faint);text-decoration:none;font:500 12px var(--mono);transition:color .15s}
 .social a:hover{color:var(--mint)}
+
+.theme{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;border:1px solid var(--mint);border-radius:3px;background:none;color:var(--mint);font:500 13px var(--body);cursor:pointer;transition:background .15s,color .15s}
+.theme:hover{background:var(--mint);color:var(--bg)}
+.theme svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme .sun,[data-theme="dark"] .theme .moon{display:none}
+[data-theme="dark"] .theme .sun{display:block}
 
 /* ---------- main ---------- */
 main{counter-reset:sec}
@@ -183,14 +191,36 @@ textarea{min-height:150px;resize:vertical}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:72px;padding-top:24px;border-top:1px solid var(--line);color:var(--faint);font:400 11px var(--mono)}
 #contact{padding-bottom:40px}
 
+/* ---------- left menu ---------- */
+@media (min-width:761px){
+  :root{--side:212px}
+  html{scroll-padding-top:0}
+  body{padding-left:var(--side)}
+  .rail{position:fixed;inset:0 auto 0 0;width:var(--side);height:auto;flex-direction:column;align-items:stretch;gap:0;padding:32px 16px 28px;overflow-y:auto;background:var(--rail);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0;border-right:1px solid var(--line)}
+  .brand{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding-inline:12px}
+  .mono{width:34px;height:34px;font-size:19px;grid-row:span 2}
+  .brand b{align-self:end;font-size:17px}
+  .theme{margin-top:24px;padding:10px 12px}
+  .nav{flex-direction:column;gap:4px;margin:24px 0 28px;overflow:visible;counter-reset:nav}
+  .nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;font-size:14px;counter-increment:nav}
+  .nav a::before{content:counter(nav,decimal-leading-zero);font-size:11px;color:var(--faint)}
+  .nav a:hover{background:var(--panel)}
+  .nav a.on{padding-block:12px;background:var(--mint);color:var(--bg);font-size:15px;font-weight:500}
+  .nav a.on::before{color:inherit}
+  .social{margin-top:auto;padding:18px 12px 0;border-left:0;border-top:1px solid var(--line)}
+  h1{font-size:clamp(32px,calc((100vw - var(--side))*.082),92px)}
+}
+@media (min-width:761px) and (max-width:1100px){.two{grid-template-columns:minmax(0,1fr);gap:36px}.bb-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* ---------- narrow ---------- */
-@media (max-width:960px){.brand small{display:none}}
+@media (max-width:760px){.brand small{display:none}}
 @media (max-width:760px){
   :root{--gut:20px}
   .rail{top:env(safe-area-inset-top,0px);height:54px;gap:12px}
   body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--rail)}
   .social{display:none}
-  .nav{margin-right:calc(var(--gut) * -1);padding-right:var(--gut)}
+  .theme{order:3;width:34px;height:34px}
+  .theme span{display:none}
   .two{grid-template-columns:minmax(0,1fr);gap:36px}
   .hero{padding-block:64px 60px}
   section{padding-block:60px}
@@ -211,6 +241,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
     <b id="brandName">MinSeok</b>
     <small id="brandRole">Security Consultant</small>
   </a>
+  <button class="theme" type="button" aria-label="어둡게 보기"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>어둡게 보기</span></button>
   <nav class="nav" id="nav">
     <a href="#about">About</a>
     <a href="#career">Career</a>
@@ -585,8 +616,23 @@ document.querySelectorAll(".ch").forEach(s=>{
 
 /* nav highlight */
 const links=[...document.querySelectorAll("#nav a")];
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id))}),{rootMargin:"-45% 0px -50% 0px"});
-document.querySelectorAll("section[id]").forEach(s=>io.observe(s));
+const nav=$("#nav"),secs=[...document.querySelectorAll("section[id]")];
+let current;
+const mark=()=>{
+  /* the last section whose top has passed the upper part of the screen; at the very bottom, the last one */
+  const line=Math.min(innerHeight*.35,240), end=scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-2;
+  const sec=end?secs[secs.length-1]:secs.filter(s=>s.getBoundingClientRect().top<=line).pop(), id=sec?sec.id:"";
+  if(id===current)return;
+  current=id;
+  links.forEach(a=>{
+    const on=a.getAttribute("href")==="#"+id;
+    a.classList.toggle("on",on);
+    if(on)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");
+    /* phones: the menu scrolls sideways, so bring the current item into view */
+    if(on&&nav.scrollWidth>nav.clientWidth)nav.scrollTo({left:a.offsetLeft-nav.offsetLeft-(nav.clientWidth-a.offsetWidth)/2,behavior:"smooth"});
+  });
+};
+addEventListener("scroll",mark,{passive:true});addEventListener("resize",mark);mark();
 
 /* contact */
 $("#copy").addEventListener("click",()=>{
@@ -606,7 +652,7 @@ $("#form").addEventListener("submit",e=>{
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* canvas colours follow the CSS palette */
 const C={},pal=()=>{const g=getComputedStyle(document.documentElement);C.accent=g.getPropertyValue("--mint").trim();C.fg=g.getPropertyValue("--fg").trim();C.faint=g.getPropertyValue("--faint").trim()};
-pal();
+pal();addEventListener("themechange",pal);
 
 /* ink lines: a damped harmonograph traced many times with slowly drifting phases */
 (()=>{
@@ -631,7 +677,7 @@ pal();
     x.globalAlpha=1;
     t+=16; if(!reduce) requestAnimationFrame(draw);
   };
-  draw();
+  draw();if(reduce)addEventListener("themechange",draw);
 })();
 
 /* skill cloud: words on a sphere, rotation follows pointer */
@@ -656,6 +702,7 @@ pal();
     if(!reduce) requestAnimationFrame(frame);
   };
   (document.fonts?document.fonts.ready:Promise.resolve()).then(frame);
+  if(reduce)addEventListener("themechange",frame);
 })();
 </script>
 </body>

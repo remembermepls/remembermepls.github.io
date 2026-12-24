@@ -8,6 +8,7 @@
   --body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --mono:"IBM Plex Mono","Cascadia Mono",Consolas,Menlo,"Noto Sans KR",monospace;
 }
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121513;--panel:#1c211e;--line:#303733;--fg:#eef0ec;--soft:#cdd2cd;--muted:#a7afa9;--faint:#8b948d;--accent:#8ecb69}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.75 var(--body);word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
@@ -21,6 +22,14 @@ a{color:inherit}
 .bar a{text-decoration:none;color:var(--muted)}
 .bar a:hover{color:var(--accent)}
 .bar b{font:700 16px/1 var(--display);letter-spacing:-.02em;color:var(--fg)}
+
+.bar .go{display:flex;align-items:center;gap:16px}
+.theme{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--accent);border-radius:3px;background:none;color:var(--accent);font:500 13px var(--body);cursor:pointer;transition:background .15s,color .15s}
+.theme:hover{background:var(--accent);color:var(--bg)}
+.theme svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme .sun,[data-theme="dark"] .theme .moon{display:none}
+[data-theme="dark"] .theme .sun{display:block}
+@media (max-width:480px){.theme span{display:none}.theme{padding:8px}}
 
 .head{padding-block:72px 56px}
 .when{margin:0 0 14px;font:400 13px var(--mono);color:var(--accent)}
