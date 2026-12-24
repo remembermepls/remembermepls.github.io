@@ -154,7 +154,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
   <h4>자기소개</h4>
   <p>웹·모바일 애플리케이션을 주로 진단하는 정보보안 컨설턴트입니다. 안랩 컨설팅팀에서 시나리오 기반 모의침투 테스트를 수행합니다. 공격자 관점에서 침투 시나리오를 세우고, 취약점이 실제로 어디까지 이어지는지 확인해 개선 방안을 제안합니다.</p>
   <p>웹에서는 인증·인가 우회, XSS, SQL Injection 같은 취약점을 연계해 계정 탈취나 중요정보 접근이 가능한지 검증합니다. 앱에서는 역공학과 동적 분석으로 인증정보 저장 방식과 무결성 검증을 살펴봅니다. IoT 기기(IPTV, AP, 통신 모듈)도 진단합니다.</p>
-  <p>업무 외에는 직접 개발한 <b class="hl">AI 버그바운티 프레임워크(ABBF)</b>로 취약점을 연구합니다. WordPress 플러그인 취약점을 제보해 <b class="hl">CVE {NC}건</b>에 발견자로 등재되었고, Patchstack 버그바운티 순위권을 유지하고 있습니다. KISA에서는 <b class="hl">KVE 번호 {NK}건</b>을 받았으며, {AWARD}에서 <b class="hl">대상(국토교통부 장관상)</b>을 받았습니다.</p>
+  <p>개인 프로젝트로 AI를 활용해 직접 만든 <b class="hl">ABBF(AI 버그바운티 프레임워크)</b>로 취약점을 연구합니다. WordPress 플러그인 취약점을 제보해 <b class="hl">CVE {NC}건</b>에 발견자로 등재되었고, Patchstack 버그바운티 순위권을 유지하고 있습니다. KISA에서는 <b class="hl">KVE 번호 {NK}건</b>을 받았으며, {AWARD}에서 <b class="hl">대상(국토교통부 장관상)</b>을 받았습니다.</p>
   <h4>진단 수행 방식</h4>
   <div class="steps">
     <div><small>01</small><b>구조 분석</b><span>통신 구조·프로토콜 파악</span></div>
