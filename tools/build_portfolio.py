@@ -38,77 +38,132 @@ def kv(rows):
 def bullets(items):
     return '<ul>' + "".join(f"<li>{e(i)}</li>" for i in items) + "</ul>"
 
-def shot(name, caption):
+def shot(name, caption, cls=""):
     """Embed a screenshot from work/img, so the HTML can be printed from any folder."""
     p = os.path.join(os.path.dirname(os.path.abspath(src)), "work", "img", name)
     data = base64.b64encode(open(p, "rb").read()).decode()
-    return f'<figure><img src="data:image/webp;base64,{data}" alt=""><figcaption>{e(caption)}</figcaption></figure>'
+    return f'<figure class="{cls}"><img src="data:image/webp;base64,{data}" alt=""><figcaption>{e(caption)}</figcaption></figure>'
 
 def grid(heads, rows):
     return ('<table class="grid"><thead><tr>' + "".join(f"<th>{e(h)}</th>" for h in heads) + "</tr></thead><tbody>"
             + "".join("<tr>" + "".join(f"<td>{'<b>' + e(c) + '</b>' if n == 0 else e(c)}</td>" for n, c in enumerate(r)) + "</tr>" for r in rows)
             + "</tbody></table>")
 
-def project(no, slug, title, period, meta, overview, work, results, extra=""):
-    """One project: what it was, what I did, what came out of it."""
+def steps(rows):
+    """Numbered process, one line per step."""
+    return kv([(f"{n}. {a}", b) for n, (a, b) in enumerate(rows, 1)])
+
+CASES = ["사례", "확인한 내용", "영향"]
+
+def project(no, slug, title, period, overview, meta, body, results, after=""):
+    """One project: what it was, how I worked, the cases, what came out of it."""
     url = f"{SITE}/work/{slug}.html"
-    return f'''<div class="proj"><h3><span class="no">{no}</span>{e(title)}<span class="when">{e(period)}</span></h3>
-<p class="over">{e(overview)}</p>
+    return f'''<div class="proj {slug}"><h3><span class="no">{no}</span>{e(title)}<span class="when">{e(period)}</span></h3>
+{"".join(f'<p class="over">{e(x)}</p>' for x in overview)}
 {kv(meta)}
-<h4>주요 수행 업무</h4>{kv(work)}
-{extra}<h4>주요 성과</h4><div class="result">{bullets(results)}</div>
-<p class="more"><a href="https://{url}">자세히 보기 → {url}</a></p></div>'''
+{"".join(f"<h4>{e(h)}</h4>{b}" for h, b in body)}
+<h4>주요 성과</h4><div class="result">{bullets(results)}</div>
+{after}<p class="more"><a href="https://{url}">자세히 보기 → {url}</a></p></div>'''
 
 PROJECTS = [
     project("01", "abbf", "ABBF · AI Bug Bounty Framework", "2026 · 개발 중",
+        ["AI를 활용한 해킹이 늘면서 사람이 일일이 점검하는 방식만으로는 대응하기 어렵다고 느껴 만든 보안점검 프레임워크입니다. AI 에이전트 24개가 정찰부터 보고서 초안까지 나눠 맡고, 범위를 정하는 일과 최종 제출은 사람이 합니다.",
+         "AI에게 점검을 맡기는 것과 그 결과를 믿는 것은 다른 문제였습니다. 그래서 AI의 판단을 그대로 쓰지 않고, 실제 요청으로 재현된 취약점만 확정하도록 만들었습니다."],
         [("역할", "기획, 설계, 개발, 운영 (개인 프로젝트)"),
          ("대상", "웹, API, 모바일 앱, WordPress 플러그인, Docker·Kubernetes 설정"),
-         ("기술", "Python, Claude Code, Burp Suite MCP, SQLite, Playwright, Docker")],
-        "AI를 활용한 해킹이 늘면서 사람이 일일이 점검하는 방식만으로는 대응하기 어렵다고 느껴 만든 보안점검 프레임워크입니다. AI의 판단을 그대로 믿지 않도록 재현과 검증 단계를 따로 뒀습니다.",
-        [("에이전트 설계", "AI 에이전트 24개가 정찰, 소스 분석, 취약점 시험, 재현, 보고서 초안을 분담"),
-         ("소스 분석 연계", "소스코드에서 찾은 후보를 실제 요청으로 재현해 취약점 여부 확인"),
-         ("오탐·미탐 관리", "별도 에이전트가 다시 재현해 확정하고, OWASP 점검표로 빠진 항목 확인"),
-         ("안전장치", "허용 범위를 벗어난 요청과 위험한 명령을 실행 직전에 차단")],
+         ("기술", "Python, Claude Code, Burp Suite MCP, SQLite, Playwright, PySide6, Docker")],
+        [("구조", kv([
+            ("오케스트레이터", "다음에 실행할 에이전트를 AI가 아닌 Python 코드가 정해진 규칙대로 결정"),
+            ("에이전트 24개", "정찰, 권한, 인증, XSS, 인젝션 등 분야별로 역할을 나누고 기본 3개까지 동시에 실행"),
+            ("지식 그래프", "목표, 작업, 알아낸 사실, 취약점을 SQLite에 저장해 에이전트끼리 결과를 공유"),
+            ("가드", "셸, 웹 요청, Burp 도구를 쓰기 직전에 검사해 허용, 차단, 승인 요청으로 판정")])),
+         ("동작 과정", steps([
+            ("범위 설정", "프로그램 정책에서 허용 범위와 규칙을 제안하면 사람이 확인해 적용. 범위가 비어 있으면 모든 요청 차단"),
+            ("사이트 지도", "Playwright로 화면을 돌며 요청을 수집하고, 서버 소스가 있으면 소스 분석을 함께 진행"),
+            ("목표·작업", "점검할 순서를 P1~P4로 정하고, 작은 작업으로 나눠 담당 에이전트에 배정"),
+            ("취약점 시험", "SQL Injection은 DB 이름까지, XSS는 alert 창까지만 확인하는 등 증명을 최소한으로 수행"),
+            ("재현·증적", "별도 에이전트가 처음부터 다시 재현하고 요청·응답 원문, 화면, 재현 코드를 저장"),
+            ("보고서 초안", "증적에 있는 사실만으로 작성하고, 사람이 확인한 뒤 직접 제출")])),
+         ("해결한 문제", grid(["문제", "해결 방법"], [
+            ("오탐", "소스에서 의심되는 것만으로 확정하지 않고, 독립적으로 재현해 같은 결과가 나온 취약점만 확정"),
+            ("미탐", "OWASP Top 10과 API Security Top 10 세부 유형을 URL마다 기록해 빠진 항목을 다음 라운드에서 점검"),
+            ("범위 이탈", "프롬프트로 부탁하는 대신 코드로 차단하고, 규칙을 고칠 때마다 회귀 테스트로 확인")])),
+         ("실행 사례: OWASP Juice Shop 진단",
+            '<p class="over">보안 실습용으로 일부러 취약하게 만든 공개 앱을 내 PC에 띄워 진단했습니다. 목표 8개를 세우고 4라운드 만에 자동으로 끝났으며, 사이트 지도부터 보고서 초안까지 약 55분이 걸렸습니다.</p>'
+            + shot("abbf-map.webp", "에이전트 맵: 왼쪽에서 오른쪽으로 단계가 이어지고, 에이전트마다 끝낸 작업 수가 표시됩니다.")
+            + '<div class="gap"></div>' + grid(CASES, [
+            ("SQL Injection", "참과 거짓 조건을 3번씩 비교해 확인하고, DB 이름까지만 추출한 뒤 중단", "데이터베이스 정보 조회"),
+            ("장바구니 수량 조작", "수량을 음수로 바꿔 요청하고, 화면과 요청·응답을 증적으로 저장", "장바구니 합계가 -5.98로 변경")])
+            + shot("abbf-findings.webp", "취약점 목록: 심각도, 유형, 재현 상태, 보고서 유무를 한 화면에서 확인합니다."))],
         ["ABBF로 찾은 취약점을 직접 확인해 제보하고 약 90건의 CVE 등재",
-         "Patchstack 버그바운티 월간 순위 2026년 11월 5위 (224명 중)",
-         "실습용 앱 점검: 약 55분 동안 취약점 18건을 찾아 모두 재현"],
-        shot("abbf-map.webp", "실행 화면: 실습용 앱 OWASP Juice Shop을 로컬에서 진단한 결과. 목표 8개 달성, 취약점 18건 재현")),
+         "Patchstack 버그바운티 월간 순위 2026년 11월 5위 (224명 중, 제보 53건)",
+         "실습용 앱에서 취약점 18건을 찾아 모두 재현하고, 15건은 보고서 초안까지 작성"]),
     project("02", "iot", "IoT 기기 · 임베디드 보안 진단", "2026",
+        ["통신 기능이 있는 IoT 기기를 대상으로 기기 자체는 물론 연결된 앱과 서버, 통신 구간까지 점검했습니다. 발견한 취약점이 실제 기기 제어나 정보 유출로 이어지는지 확인하는 데 중점을 뒀습니다."],
         [("역할", "범위 협의, 취약점 분석, 모의해킹, 보고, 이행 점검"),
          ("대상", "IPTV 셋톱박스, 통신 모듈, AP, 바디캠·관제 시스템 등 30종 이상"),
          ("기술", "IDA, Ghidra, Wireshark, Frida, Python, UART, JTAG, MQTT, RTSP, WebSocket, SNMP")],
-        "기기 자체는 물론 연결된 앱과 서버, 통신 구간까지 점검하고, 취약점이 실제 기기 제어나 정보 유출로 이어지는지 확인했습니다.",
-        [("펌웨어·하드웨어", "저장된 인증정보와 암호화 키 노출, 디버그 포트를 통한 권한 획득 점검"),
-         ("네트워크·통신", "MQTT, RTSP, WebSocket, SNMP를 인증 없이 쓸 수 있는지 점검"),
-         ("인증·권한", "관리자 기능의 인증 우회, 비인가 기기 제어, 명령어 삽입 검증"),
-         ("앱·API", "연동 앱의 인증정보 저장, 무결성 검증과 관리자 API 접근통제 점검"),
-         ("업데이트·개인정보", "펌웨어 업데이트 검증 과정과 영상·음성·계정 정보 보호 상태 점검")],
+        [("대상별 점검", grid(["대상", "점검 내용", "결과"], [
+            ("바디캠 · 관제", "앱, 서버, 단말 사이의 MQTT, RTSP, WebSocket 인증·접근통제와 앱의 인증정보 저장, 무결성 검증, 디버깅 방어", "구간별 개선 방안 도출"),
+            ("IPTV 셋톱박스", "펌웨어의 인증정보·암호화 키 관리, DIAL, SNMP, RTSP와 관리자 API의 인증·접근통제", "키 관리 취약점과 원격 제어 위험 식별"),
+            ("차량 통신 모듈", "외부 입력이 명령으로 실행되는 흐름과 비인가 제어 가능성", "명령어 삽입 취약점 발견")])),
+         ("진행 과정", steps([
+            ("통신 구조 파악", "기기, 앱, 서버 사이의 프로토콜과 명령을 패킷으로 분석해 점검할 구간 구분"),
+            ("펌웨어·앱 분석", "펌웨어와 Android 앱에서 인증정보와 암호화 키를 저장하고 쓰는 방식 확인"),
+            ("하드웨어 점검", "디버그 포트(UART, JTAG)와 메모리 칩으로 관리자 권한을 얻을 수 있는지 점검"),
+            ("동적 분석", "Frida로 실행 중인 앱을 관찰하며 무결성 검증과 디버깅 방어 평가"),
+            ("명령 처리 검증", "프로토콜과 관리자 API를 권한 없이 쓸 수 있는지, 입력값이 명령으로 실행되는지 시험"),
+            ("보고·이행 점검", "공격 시나리오로 재현해 영향도를 평가하고, 조치 결과를 다시 점검")])),
+         ("분석 사례", grid(CASES, [
+            ("펌웨어 백도어", "펌웨어를 분석해 숨겨진 백도어를 찾고 실제 동작 확인", "시스템 명령 실행"),
+            ("USB 자동 마운트 RCE", "USB를 연결할 때 자동 마운트되는 과정의 취약점을 공격에 활용", "루트 셸 획득"),
+            ("암호화 키 노출", "펌웨어 안에서 암호화 키를 찾아 복호화 시도", "암호화된 데이터 복호화")]))],
         ["펌웨어 백도어와 명령어 삽입(Command Injection)으로 시스템 명령 실행",
-         "USB 자동 마운트 과정의 취약점(RCE)으로 루트 셸 획득",
-         "펌웨어에서 암호화 키를 찾아 암호화된 데이터 복호화",
-         "다른 사용자의 영상을 추출할 수 있는 취약점 발견"]),
+         "다른 사용자의 영상을 추출할 수 있는 취약점 발견",
+         "기기와 서버 사이 통신망의 인증·접근통제 취약점 다수 발견",
+         "찾은 문제마다 위험도를 평가하고 구간별 개선 방안 제시"]),
     project("03", "web-mobile", "웹 · 모바일 · API 시나리오 기반 모의침투", "2024 – 2025",
+        ["국내 평가기준에 따른 체크리스트 진단에서 시작해, 공격 목표와 침투 경로를 세워 검증하는 시나리오 기반 모의침투로 업무를 넓혔습니다. 취약점을 하나씩 나열하지 않고, 연결했을 때 피해가 어디까지 커지는지 확인했습니다."],
         [("역할", "침투 시나리오 수립, 취약점 분석 및 검증, 개선 방안 제시"),
-         ("대상", "웹 서비스, 모바일 애플리케이션, API (2024년 10개 고객사, 2025년 상주 컨설팅)"),
-         ("기준", "주요정보통신기반시설 상세가이드, 전자금융기반시설 평가기준, OWASP Top 10"),
+         ("대상", "웹 서비스, 모바일 애플리케이션, API"),
+         ("기준", "주요정보통신기반시설 상세가이드, 전자금융기반시설 평가기준, OWASP Top 10, OWASP API Security Top 10"),
          ("기술", "Burp Suite, Frida, JavaScript, Android")],
-        "국내 평가기준에 따른 체크리스트 진단에서 시작해, 공격 목표와 침투 경로를 세워 검증하는 시나리오 기반 모의침투로 업무를 넓혔습니다.",
-        [("시나리오 수립", "개인정보 접근, 계정 탈취, 서버 장악을 목표로 침투 경로 설계"),
-         ("인증·권한", "인증 우회, 다른 사용자의 데이터 접근, 관리자 기능 직접 호출 검증"),
-         ("입력값·파일", "SQL Injection, XSS, 파일 업로드 취약점 검증"),
-         ("API·모바일 앱", "과도한 정보 노출과 앱 내 인증정보·키 노출 점검"),
-         ("연계 공격", "취약점을 연결해 실제 피해 범위를 확인하고 개선 방안 제시")],
-        ["탈취한 관리자 키로 대량의 개인정보에 접근할 수 있음을 확인",
-         "SQL Injection으로 데이터베이스 정보 조회",
-         "파일 업로드 취약점으로 웹셸을 실행해 서버 권한 획득"]),
+        [("연도별 수행 내용", kv([
+            ("2024", "10개 고객사의 웹 서비스와 모바일 앱을 국내 평가기준과 OWASP Top 10에 따라 항목별로 진단"),
+            ("2025", "고객사에 상주하며 개인정보 접근, 계정 탈취, 서버 장악을 목표로 침투 경로를 세워 검증. 체크리스트만으로는 찾기 어려운 비즈니스 로직과 권한 검증 취약점까지 확인")])),
+         ("점검 내용", kv([
+            ("웹", "인증 우회, 다른 사용자의 데이터와 관리자 기능 접근, SQL Injection, XSS, 파일 업로드"),
+            ("API", "식별자를 바꾼 타인 정보 조회·수정, 화면에서 막힌 기능의 직접 호출, 과도한 정보 노출"),
+            ("모바일", "앱 안의 인증정보·중요정보 노출, 앱이 호출하는 API의 서버 측 권한 검증")])),
+         ("진행 과정", steps([
+            ("기능·API 파악", "Burp Suite로 화면과 앱에서 나가는 요청을 모아 API 목록과 권한 구조 정리"),
+            ("시나리오 수립", "공격자가 노릴 목표를 정하고, 그 목표까지 갈 수 있는 경로 설계"),
+            ("취약점 점검", "웹·API는 OWASP 기준으로 시험하고, Android 앱은 Frida로 동적 분석"),
+            ("연계 공격", "개별 취약점을 연결해 계정 탈취나 중요정보 접근 목표에 도달할 수 있는지 확인"),
+            ("평가·개선", "재현 결과로 위험도를 평가하고, 공격 경로를 끊을 수 있는 개선 방안 정리")])),
+         ("분석 사례", grid(CASES, [
+            ("관리자 키 탈취", "탈취한 관리자 키로 접근할 수 있는 정보의 범위 확인", "대량의 개인정보 접근 가능"),
+            ("SQL Injection", "입력값이 SQL로 실행되는지 검증", "데이터베이스 정보 조회"),
+            ("파일 업로드", "파일 업로드 기능의 취약점으로 웹셸을 올려 실행", "서버 권한 획득")]))],
+        ["취약점을 연결해 개인정보 접근과 서버 권한 획득까지 가능함을 검증",
+         "공격 흐름과 영향도를 함께 설명하고, 개발·운영 환경에 맞는 개선 방안 제시"]),
     project("04", "research", "버그바운티 · 취약점 연구", "지속 활동",
+        ["공개된 서비스와 WordPress 플러그인의 취약점을 찾아 제보하고 있습니다. 직접 개발한 ABBF로 소스 분석과 재현을 자동화하고, 결과는 직접 확인한 뒤 제보합니다."],
         [("제보처", "KISA(핵더챌린지, 화이트햇투게더), Patchstack, WPScan"),
+         ("연구 분야", "권한 검사 누락(Broken Access Control), XSS, 콘텐츠 삽입, 권한 상승, 파일 삭제, 객체 주입"),
          ("기술", "웹 보안, 소스 분석, Python, ABBF(직접 개발)")],
-        "직접 개발한 ABBF로 WordPress 플러그인의 소스코드를 분석하고, 취약점을 재현해 제보하고 있습니다.",
-        [("진입점 찾기", "비로그인 사용자나 낮은 권한으로 호출할 수 있는 기능 확인"),
-         ("소스 추적", "입력값이 권한 검사를 거쳐 위험한 함수까지 이어지는 흐름 분석"),
-         ("재현·제보", "로컬 환경에서 재현한 뒤 절차와 영향을 정리해 제보")],
-        [f"CVE {NC}건 발견자 등재, KVE {NK}건 등록", f"{AWARD} 대상(국토교통부 장관상) 수상"]),
+        [("진행 과정", steps([
+            ("진입점 찾기", "로그인하지 않은 사용자나 낮은 권한으로 호출할 수 있는 기능 확인"),
+            ("소스 추적", "입력값이 권한 검사를 거쳐 위험한 함수까지 이어지는 흐름 분석"),
+            ("로컬 재현", "내 PC의 시험 환경에서 실제로 동작하는지 확인"),
+            ("제보", "재현 절차와 영향을 정리해 제보하고, 공개되면 번호 기록")])),
+         ("분석 사례", grid(CASES, [
+            ("Sirat Demo Importer", "AJAX 기능에 권한·CSRF 검사가 없고 내려받을 주소도 제한하지 않아, 구독자 계정으로 임의 주소의 압축 파일 설치 가능", "원격 코드 실행 (CVSS 9.9)"),
+            ("Enable Media Replace", "신뢰할 수 없는 데이터를 역직렬화해, 낮은 권한으로 PHP 객체 주입 가능", "PHP Object Injection (CVSS 8.8)"),
+            ("WordPress File Upload", "파일 경로를 제한하지 않아, 로그인 없이 경로 조작(Path Traversal) 가능", "임의 파일 삭제 (CVSS 8.6)")]))],
+        [f"CVE {NC}건 발견자 등재, KVE {NK}건 등록", f"{AWARD} 대상(국토교통부 장관상) 수상",
+         "Patchstack 버그바운티 월간 순위 2026년 11월 5위"],
+        shot("patchstack-2026-11.webp", "Patchstack 2026년 11월 리더보드: 224명 중 5위, 제보 53건", "small")),
 ]
 
 STRENGTHS = [
@@ -177,6 +232,11 @@ table{{width:100%;border-collapse:collapse}}
 .proj{{break-inside:avoid;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}}
 .proj:last-child{{border-bottom:0}} .proj h3{{margin-top:0}} .proj ul{{margin-top:10px}}
 .result{{background:var(--tint);padding:8px 12px;color:var(--ink)}} .proj .result ul{{margin:0}} .proj h4{{margin:14px 0 4px}} .over{{margin-bottom:4px}} .proj .kv th,.proj .kv td{{padding:3px 0}} .proj .result{{padding:5px 12px}} .proj li{{margin:1px 0}}
+.proj .grid th{{padding:3px 8px 3px 0}} .proj .grid td{{padding:4px 8px 4px 0;font-size:9pt;line-height:1.55}} .proj .grid td:first-child{{width:20%}} .proj .grid td:nth-child(3){{width:25%}}
+.proj .kv td,.proj .kv th{{line-height:1.6;font-size:9.2pt}} .gap{{height:12px}}
+.abbf{{break-inside:auto}} .abbf>h4:nth-of-type(4){{break-before:page;margin-top:0}}
+.tight .grid td{{padding:5px 8px 5px 0}} .tight .grid th{{padding:4px 8px 4px 0}} section.join{{margin-top:26px}}
+figure.small img{{width:52%}}
 figure{{margin:10px 0 0}} figure img{{display:block;width:84%}} figcaption{{margin-top:4px;font-size:8pt;color:var(--muted)}}
 .more{{margin:8px 0 0;font-size:8.4pt;color:var(--accent)}}
 .muted{{color:var(--muted)}} .hl{{color:var(--accent);font-weight:700;white-space:nowrap}}
@@ -233,7 +293,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:84%}} figcaption{{marg
   </div>
 </section>
 
-<section class="new">
+<section class="join">
   <h2><span class="n">02</span>경력</h2>
   <h3 style="margin-top:4px">안랩 <span class="muted" style="font-weight:400;font-size:9.4pt">컨설팅팀 · 정보보안 컨설턴트</span><span class="when">2023.10 – 현재 ({TENURE})</span></h3>
   {bullets(CAREER)}
@@ -245,31 +305,38 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:84%}} figcaption{{marg
   {"".join(PROJECTS)}
 </section>
 
-<section class="new">
+<section class="new tight">
   <h2><span class="n">04</span>핵심 역량</h2>
   <p class="legend"><span class="on">●●●</span> 상: 단독으로 진단을 수행하고 결과를 책임질 수 있는 수준 &nbsp;&nbsp; <span class="on">●●</span><span class="off">○</span> 중: 실무 진단에 활용하는 수준</p>
   <table class="grid"><thead><tr><th>분야</th><th>기술 및 도구</th><th>숙련도</th></tr></thead><tbody>
   {"".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td class='nw'>{dots[c]}</td></tr>" for a,b,c in SKILLS)}
   </tbody></table>
-  <h4 style="margin-top:34px">진단 역량</h4>
+  <h4 style="margin-top:22px">진단 역량</h4>
   {grid(["역량", "관련 경험"], STRENGTHS)}
 </section>
 
+<section class="join tight">
+  <h2><span class="n">05</span>자격증</h2>
+  <table class="grid"><thead><tr><th>자격증</th><th>설명</th><th>취득</th></tr></thead><tbody>
+  {"".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td class='nw'>{c}</td></tr>" for a,b,c in CERTS)}
+  </tbody></table>
+</section>
+
 <section class="new">
-  <h2><span class="n">05</span>CVE &amp; KVE</h2>
+  <h2><span class="n">06</span>CVE &amp; KVE</h2>
   <h3 style="margin-top:4px">CVE {NC}건 · Patchstack · WPScan</h3>
   <p class="sub">WordPress 플러그인 취약점 · 모든 기록에 발견자 "Kang MinSeok (AhnLab)" 표기 · cve.org 공개 기록</p>
   <table class="grid"><thead><tr><th>CVE 번호</th><th>대상 플러그인</th><th>취약점 종류</th><th>CVSS</th><th>공개일</th></tr></thead><tbody>{cve_rows}</tbody></table>
   {cve_rest}
-  <h3 style="margin-top:34px">KVE {NK}건 · 한국인터넷진흥원(KISA)</h3>
+  <h3 style="margin-top:22px">KVE {NK}건 · 한국인터넷진흥원(KISA)</h3>
   <p class="sub">KISA 취약점 신고 증명서 2026.11.18 발급 · 핵더챌린지 17건, 화이트햇투게더 3건 · 대상 기관은 비공개</p>
   <table class="grid"><thead><tr><th>KVE 번호</th><th>취약점 종류</th><th>CWE</th><th>접수일</th></tr></thead><tbody>{kve_rows}</tbody></table>
   {kve_rest}
   <p class="more" style="margin-top:22px"><a href="https://{SITE}/#cve">전체 목록 보기 → {SITE}/#cve</a></p>
 </section>
 
-<section class="new">
-  <h2><span class="n">06</span>수상</h2>
+<section class="join">
+  <h2><span class="n">07</span>수상</h2>
   <div class="award">
     <div class="rank">2026 · 대상 · 국토교통부 장관상</div>
     <div class="t">2026년 제8회 TS 보안 허점을 찾아라!</div>
@@ -279,12 +346,6 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:84%}} figcaption{{marg
   </div>
 </section>
 
-<section class="new">
-  <h2><span class="n">07</span>자격증</h2>
-  <table class="grid"><thead><tr><th>자격증</th><th>설명</th><th>취득</th></tr></thead><tbody>
-  {"".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td class='nw'>{c}</td></tr>" for a,b,c in CERTS)}
-  </tbody></table>
-</section>
 </body></html>'''
 open(out, "w", encoding="utf-8").write(doc)
 print("ok", NC, NK)
