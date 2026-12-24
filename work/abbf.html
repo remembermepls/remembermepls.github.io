@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="AI 에이전트 24개가 정찰부터 보고서 작성까지 나눠 맡는 진단 자동화 도구입니다. 사람이 범위를 정하면 에이전트가 시험하고 재현하며, 제출은 사람이 결정합니다.">
 <meta name="theme-color" content="#fbfbf9">
-<title>bbf · 버그바운티 멀티 에이전트 프레임워크 · 강민석</title>
+<title>ABBF · AI Bug Bounty Framework · 강민석</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <nav class="bar"><div class="wrap"><a href="../"><b>MinSeok</b></a><a href="../#work">← 프로젝트 목록</a></div></nav>
 <main>
   <header class="head wrap">
     <p class="when">2026 · 개발 중</p>
-    <h1>bbf · 버그바운티 멀티 에이전트 프레임워크</h1>
+    <h1>ABBF · AI Bug Bounty Framework</h1>
     <p class="sum">AI 에이전트 24개가 정찰부터 보고서 작성까지 나눠 맡는 진단 자동화 도구입니다. 사람이 범위를 정하면 에이전트가 시험하고 재현하며, 제출은 사람이 결정합니다.</p>
     <dl class="meta">
       <div><dt>형태</dt><dd>개인 개발</dd></div>
       <div><dt>대상</dt><dd>웹, API, 모바일 앱, WordPress 플러그인</dd></div>
-      <div><dt>기술</dt><dd>Python, Claude Code, Burp Suite MCP, SQLite, Playwright, Docker</dd></div>
+      <div><dt>기술</dt><dd>Python, Claude Code, Burp Suite MCP, SQLite, Playwright, PySide6, Docker</dd></div>
     </dl>
   </header>
   <section><div class="wrap">
@@ -54,6 +54,30 @@
     <p>플래너가 새 작업을 만들지 않고 대기 중인 작업도 없으면 끝납니다. 시험하지 않은 항목이 남아 있으면 플래너에게 한 번 더 묻습니다. 최대 라운드 수도 정해 두어 끝없이 돌지 않습니다.</p>
   </div></section>
   <section><div class="wrap">
+    <h2>실행 화면으로 보는 동작 과정</h2>
+    <p>아래는 ABBF 앱(ABBF.exe)에서 캡처한 화면입니다. 대상은 보안 실습용으로 일부러 취약하게 만든 공개 앱 <b>OWASP Juice Shop</b>이고, 내 PC에 띄워 진단했습니다. 사이트 지도부터 보고서 초안까지 약 55분이 걸렸습니다.</p>
+    <figure><a href="img/abbf-workflow.webp"><img src="img/abbf-workflow.webp" width="1800" height="1035" loading="lazy" alt="ABBF 워크플로 화면. 사이트 지도, 목표, 계획, 분석, 공격, 재현과 증적, 보고 순서로 에이전트가 배치되어 있다"></a><figcaption>워크플로 화면. 왼쪽에서 오른쪽으로 단계가 이어지고, 에이전트마다 끝낸 작업 수와 비용이 표시됩니다.</figcaption></figure>
+    <h3>1. 목표 세우기</h3>
+    <p>bb-crawler가 화면과 API 경로를 모으면, bb-goals가 그 결과를 보고 확인할 목표를 정합니다. 이번에는 목표 8개를 세웠고, 근거가 확인되면 상태가 met(달성)으로 바뀝니다.</p>
+    <figure><a href="img/abbf-goals.webp"><img src="img/abbf-goals.webp" width="1098" height="280" loading="lazy" alt="목표 8개와 달성 상태 목록"></a><figcaption>계정 간 데이터 접근, 관리자 기능 호출, 인증 우회, 인젝션 등 목표 8개</figcaption></figure>
+    <h3>2. 작업 나누기</h3>
+    <p>bb-planner가 우선순위가 높은 목표부터 작업(intent)으로 나누고 담당 에이전트를 정합니다. 첫 라운드에서는 P1 목표에 작업 4개를 만들고, 나머지 목표는 다음 라운드로 미뤘습니다.</p>
+    <figure><a href="img/abbf-plan.webp"><img src="img/abbf-plan.webp" width="1090" height="167" loading="lazy" alt="플래너 실행 기록. 작업 4개를 만들고 권한, 인증, 인젝션 에이전트에게 배정했다"></a><figcaption>플래너의 실행 기록. 권한, 인증, 인젝션 담당 에이전트에게 작업을 배정했습니다.</figcaption></figure>
+    <h3>3. 취약점 시험</h3>
+    <p>담당 에이전트가 Burp Suite를 거쳐 요청을 보내고 결과를 기록합니다. bb-injection은 참과 거짓 조건을 3번씩 비교해 SQL Injection을 확인했고, DB 이름까지만 추출하고 멈췄습니다. 반응이 없던 NoSQL Injection도 함께 남겼습니다.</p>
+    <figure><a href="img/abbf-test.webp"><img src="img/abbf-test.webp" width="1063" height="226" loading="lazy" alt="bb-injection 에이전트의 결과 요약"></a><figcaption>인젝션 에이전트의 결과. 이 시점의 취약점은 아직 재현 전(unverified) 상태입니다.</figcaption></figure>
+    <h3>4. 재현과 증적</h3>
+    <p>bb-evidence가 취약점을 처음부터 다시 재현합니다. 같은 결과가 나와야 confirmed로 바뀌고, 요청·응답 원문과 재현 코드, 화면 캡처가 함께 저장됩니다.</p>
+    <figure><a href="img/abbf-finding.webp"><img src="img/abbf-finding.webp" width="640" height="928" loading="lazy" alt="SQL Injection 취약점 상세. 발견 시각, 상태, 담당 에이전트, 내용, 증거가 표시된다"></a><figcaption>SQL Injection 상세. 발견한 에이전트의 기록 아래에 재현 결과가 덧붙습니다.</figcaption></figure>
+    <figure><a href="img/abbf-evidence.webp"><img src="img/abbf-evidence.webp" width="810" height="309" loading="lazy" alt="Juice Shop 장바구니 화면. 수량이 -2이고 합계가 -5.98이다"></a><figcaption>에이전트가 저장한 증적 화면. 장바구니 수량을 음수로 바꾸자 합계가 -5.98이 됐습니다.</figcaption></figure>
+    <h3>5. 빠진 항목 확인</h3>
+    <p>플래너는 다음 라운드에서 아직 시험하지 않은 OWASP Top 10과 API Security Top 10 범주를 채웁니다. 판정마다 담당 에이전트와 근거가 남습니다.</p>
+    <figure><a href="img/abbf-checks.webp"><img src="img/abbf-checks.webp" width="1512" height="920" loading="lazy" alt="OWASP Top 10과 API Security Top 10 점검표. 항목별 담당, 판정, 근거가 표시된다"></a><figcaption>점검표 화면. 20개 범주의 판정이 모두 끝났습니다. 외부에서 확인할 수 없는 항목은 점검불가로 남깁니다.</figcaption></figure>
+    <h3>6. 결과 정리</h3>
+    <p>4라운드에서 새로 만들 작업이 없어 자동으로 끝났습니다. 취약점 18건을 모두 재현했고, 그중 심각도가 낮은 3건을 뺀 15건은 보고서 초안까지 작성했습니다. 실제 버그바운티에서는 사람이 다시 확인한 뒤 제출합니다.</p>
+    <figure><a href="img/abbf-findings.webp"><img src="img/abbf-findings.webp" width="1512" height="938" loading="lazy" alt="확인된 취약점 18건 목록"></a><figcaption>취약점 목록 화면. 심각도, 유형, 상태, 보고서 유무를 볼 수 있습니다.</figcaption></figure>
+  </div></section>
+  <section><div class="wrap">
     <h2>구현</h2>
     <h3 style="margin-top:0">지식 그래프</h3>
     <p>목표, 작업, 관찰한 사실, 취약점, 자산을 노드로 저장하고 관계를 연결합니다. 취약점은 실제로 재현한 요청과 응답이 있을 때만 등록하도록 에이전트 규약에 정했고, 추측은 사실과 구분해 기록합니다.</p>
@@ -80,8 +104,8 @@ python tools/graph.py cover --subtype sqli --result 양호 \
     <p>취약점 하나를 찾았다고 그 유형을 끝내지 않습니다. OWASP Top 10과 API Security Top 10의 세부 유형을 URL마다 기록해, 무엇을 시험했고 무엇이 남았는지 확인합니다.</p>
     <h3>WordPress 플러그인 점검</h3>
     <p>플러그인 이름을 넣으면 Docker로 로컬 시험 환경을 만들고 역할별 계정과 진입점 목록을 준비합니다. 소스에서 찾은 후보를 실제 요청으로 재현합니다.</p>
-    <h3>웹 콘솔</h3>
-    <p>진행 상황, 실시간 로그, 승인 기록, 점검표를 브라우저에서 봅니다. 내 PC(127.0.0.1)에서만 열리고, 토큰이 없는 API 요청은 거부합니다.</p>
+    <h3>데스크톱 앱과 웹 콘솔</h3>
+    <p>실행 파일(ABBF.exe)을 열면 진행 상황, 실시간 로그, 승인 기록, 점검표를 한곳에서 봅니다. 같은 내용을 브라우저로도 볼 수 있습니다. 웹 콘솔은 내 PC(127.0.0.1)에서만 열리고, 토큰이 없는 API 요청은 거부합니다.</p>
   </div></section>
   <section><div class="wrap">
     <h2>한계</h2>
@@ -95,7 +119,7 @@ python tools/graph.py cover --subtype sqli --result 양호 \
 </main>
 <footer class="foot"><div class="wrap">
   <a href="research.html"><small>이전 프로젝트</small>버그바운티 · 취약점 연구</a>
-  <a href="iot-bodycam.html"><small>다음 프로젝트</small>IoT 통합관제 · 바디캠 시스템 보안 진단</a>
+  <a href="iot.html"><small>다음 프로젝트</small>IoT 기기 · 임베디드 보안 진단</a>
 </div></footer>
 </body>
 </html>

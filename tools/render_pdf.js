@@ -16,7 +16,7 @@ const path = require("path");
     displayHeaderFooter: true,
     headerTemplate: "<span></span>",
     footerTemplate:
-      '<div style="width:100%;font-size:7px;color:#9aa0a6;padding:0 17mm;display:flex;justify-content:space-between;font-family:Noto Sans CJK KR,sans-serif">' +
+      '<div style="width:100%;font-size:7px;color:#666b70;padding:0 17mm;display:flex;justify-content:space-between;font-family:Noto Sans KR,Noto Sans CJK KR,Malgun Gothic,sans-serif">' +
       '<span>강민석 · Security Consultant Portfolio</span><span class="pageNumber"></span></div>',
     margin: { top: "16mm", bottom: "18mm", left: "17mm", right: "17mm" },
   });

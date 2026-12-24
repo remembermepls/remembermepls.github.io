@@ -120,6 +120,7 @@ h2::before{content:counter(sec,decimal-leading-zero);display:block;margin-bottom
 
 /* projects, certificates */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+#grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
 .card{position:relative;padding:24px 22px;border:1px solid var(--line);border-radius:3px;background:var(--bg);transition:border-color .15s,background .15s}
 .card:hover{border-color:var(--mint);background:var(--panel)}
 .card .yr{font:400 12px var(--mono);color:var(--faint);font-variant-numeric:tabular-nums}
@@ -212,12 +213,12 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
   </a>
   <nav class="nav" id="nav">
     <a href="#about">About</a>
-    <a href="#skills">Skills</a>
     <a href="#career">Career</a>
+    <a href="#work">Work</a>
+    <a href="#skills">Skills</a>
     <a href="#cve">CVE</a>
     <a href="#awards">Awards</a>
     <a href="#certs">Certs</a>
-    <a href="#work">Work</a>
     <a href="#contact">Contact</a>
   </nav>
   <div class="social">
@@ -250,9 +251,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
       <div>
         <h2>About me</h2>
         <div class="lead">
-          <p>웹·모바일 애플리케이션 모의해킹을 주로 하는 정보보안 컨설턴트입니다. 안랩 컨설팅팀에서 웹 서비스와 Android 앱의 취약점을 찾아 실제 공격으로 이어지는지 확인하고, 개선 방안을 제안합니다.</p>
-          <p>웹에서는 인증·인가와 XSS, SQL Injection을, 앱에서는 역공학과 동적 분석으로 인증정보 저장 방식과 무결성 검증을 살펴봅니다. IoT 기기, IPTV 셋톱박스, 차량 통신 모듈도 진단했습니다.</p>
-          <p>버그바운티도 꾸준히 합니다. KISA에서 <a href="#cve" style="color:var(--mint)">KVE 번호 20건</a>을 받았고, WordPress 플러그인 취약점을 제보해 <a href="#cve" style="color:var(--mint)">CVE 85건</a>에 발견자로 등재되었습니다. 2026년에는 「TS 보안 허점을 찾아라!」에서 <a href="#awards" style="color:var(--mint)">대상(국토교통부 장관상)</a>을 받았습니다.</p>
+          <p>웹·모바일 애플리케이션을 주로 진단하는 정보보안 컨설턴트입니다. 안랩 컨설팅팀에서 시나리오 기반 모의침투 테스트를 수행합니다. 공격자 관점에서 침투 시나리오를 세우고, 취약점이 실제로 어디까지 이어지는지 확인해 개선 방안을 제안합니다.</p>
+          <p>웹에서는 인증·인가 우회, XSS, SQL Injection 같은 취약점을 연계해 계정 탈취나 중요정보 접근이 가능한지 검증합니다. 앱에서는 역공학과 동적 분석으로 인증정보 저장 방식과 무결성 검증을 살펴봅니다. IoT 기기(IPTV, AP, 통신 모듈)도 진단합니다.</p>
+          <p>업무 외에는 직접 개발한 <a href="work/abbf.html" style="color:var(--mint)">AI 버그바운티 프레임워크(ABBF)</a>로 취약점을 연구합니다. WordPress 플러그인 취약점을 제보해 <a href="#cve" style="color:var(--mint)">CVE 85건</a>에 발견자로 등재되었고, Patchstack 버그바운티 순위권을 유지하고 있습니다. KISA에서는 <a href="#cve" style="color:var(--mint)">KVE 번호 20건</a>을 받았으며, 2026년 「TS 보안 허점을 찾아라!」에서 <a href="#awards" style="color:var(--mint)">대상(국토교통부 장관상)</a>을 받았습니다.</p>
         </div>
       </div>
       <div>
@@ -274,6 +275,22 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
     </div>
   </section>
 
+  <!-- CAREER -->
+  <section id="career">
+    <div class="wrap">
+      <h2>Career</h2>
+      <ol class="tl" id="tl"></ol>
+    </div>
+  </section>
+
+  <!-- WORK -->
+  <section id="work">
+    <div class="wrap">
+      <h2>Projects</h2>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
   <!-- SKILLS -->
   <section id="skills">
     <div class="wrap two">
@@ -283,14 +300,6 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
         <div class="bars" id="bars"></div>
       </div>
       <canvas id="cloud" aria-label="기술 키워드 구름"></canvas>
-    </div>
-  </section>
-
-  <!-- CAREER -->
-  <section id="career">
-    <div class="wrap">
-      <h2>Career</h2>
-      <ol class="tl" id="tl"></ol>
     </div>
   </section>
 
@@ -365,14 +374,6 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
     </div>
   </section>
 
-  <!-- WORK -->
-  <section id="work">
-    <div class="wrap">
-      <h2>Projects</h2>
-      <div class="grid" id="grid"></div>
-    </div>
-  </section>
-
   <!-- CONTACT -->
   <section id="contact">
     <div class="wrap">
@@ -403,15 +404,15 @@ const SKILLS=[
  ["모바일 보안","Android 앱 역공학·동적 분석, Frida, JADX","중"],
  ["IoT · 네트워크","펌웨어·패킷 분석, MQTT, RTSP, SNMP","중"],
  ["클라우드 보안","AWS, NCP","중"],
- ["보안 거버넌스","위험평가, IT 감사","중"]
+ ["AI 활용","Claude Code, 멀티 에이전트, 진단 자동화","중"]
 ];
-const CLOUD=["Burp Suite","Frida","JADX","Ghidra","Python","Android","OWASP","Wireshark","MQTT","RTSP","Firmware","AWS","XSS","SQLi","IDOR","CISA"];
+const CLOUD=["Burp Suite","Frida","JADX","Ghidra","Python","Android","OWASP","Wireshark","MQTT","RTSP","Firmware","AWS","XSS","SQLi","IDOR","AI Agent"];
 const CAREER=[
  {when:"2023.10 — 현재",title:"정보보안 컨설턴트",org:"안랩 · 컨설팅팀",
   items:[
-   "웹·모바일 애플리케이션 모의해킹 및 취약점 분석",
-   "하드코딩된 API 인증정보를 분석해 약 80만 명 규모의 개인정보 노출 위험 식별",
-   "IoT 기기, IPTV 셋톱박스, 차량 통신 모듈 등 임베디드 환경 보안 진단",
+   "웹·모바일·C/S 애플리케이션 시나리오 기반 모의침투 테스트",
+   "API 보안 진단 (인증·인가, 접근통제, 중요정보 노출)",
+   "IoT 기기(IPTV, AP, 통신 모듈) 등 임베디드 환경 보안 진단",
    "KISA KVE 20건 등록, WordPress 플러그인 취약점 85건 CVE 등재",
    "「2026년 제8회 TS 보안 허점을 찾아라!」 대상(국토교통부 장관상) 수상"],
   tags:["Python","Kali Linux","Android","Burp Suite","Frida"]}
@@ -535,11 +536,9 @@ const CERTS=[
  {d:"2019.08.16",n:"정보처리기사",f:"국가기술자격",k:"IT 일반"}
 ];
 const WORK=[
- {u:"bbf",yr:"2026 · 개발 중",t:"bbf · 버그바운티 멀티 에이전트 프레임워크",d:"AI 에이전트 24개가 정찰, 취약점 시험, 재현, 보고서 작성을 나눠 맡는 진단 자동화 도구입니다. 에이전트는 지식 그래프로 결과를 공유하고, 대상에 요청을 보내기 전에 가드가 범위와 위험 동작을 검사합니다.",tags:["Python","Claude Code","Burp Suite MCP","SQLite","Playwright"]},
- {u:"iot-bodycam",yr:"2026",t:"IoT 통합관제 · 바디캠 시스템 보안 진단",d:"모바일 앱, 관제 서버, 바디캠 단말 사이의 통신 구조를 분석하고 MQTT, RTSP, WebSocket의 인증·접근통제 취약점을 검증했습니다. 앱 역공학과 동적 분석으로 인증정보 저장 방식, 무결성 검증, 디버깅 방어체계도 평가했습니다.",tags:["Android","Frida","MQTT","RTSP","WebSocket","Python"]},
- {u:"iptv",yr:"2026",t:"IPTV 셋톱박스 보안 취약점 분석",d:"펌웨어와 네트워크 프로토콜을 분석해 원격 제어 기능, 인증정보 처리, 중요정보 노출 가능성을 검증했습니다. DIAL, SNMP, RTSP와 관리자 API에서 인증·접근통제 미흡과 암호화 키 관리 취약점을 발견했습니다.",tags:["Linux","Wireshark","SNMP","RTSP","Python","Firmware"]},
- {u:"vehicle",yr:"2026",t:"차량 통신 모듈 보안 진단",d:"차량 통신 모듈의 네트워크 구조와 명령 처리 과정을 분석해 명령어 삽입과 비인가 제어 가능성을 검증했습니다. 공격 시나리오를 재현해 영향도를 평가하고 대응 방안을 도출했습니다.",tags:["Network Analysis","Python","Embedded Security"]},
- {u:"web-mobile",yr:"2024 — 2025",t:"웹 · 모바일 애플리케이션 취약점 분석",d:"인증·인가 미흡, XSS, 중요정보 노출, 취약한 인증정보 관리 등을 분석했습니다. 재현 결과로 위험도를 평가하고 개발·운영 환경에 맞는 개선 방안을 제시했습니다.",tags:["Burp Suite","Frida","JavaScript","Android","OWASP"]},
+ {u:"abbf",yr:"2026 · 개발 중",t:"ABBF · AI Bug Bounty Framework",d:"AI 에이전트 24개가 정찰, 취약점 시험, 재현, 보고서 작성을 나눠 맡는 진단 자동화 도구입니다. 에이전트는 지식 그래프로 결과를 공유하고, 대상에 요청을 보내기 전에 가드가 범위와 위험 동작을 검사합니다.",tags:["Python","Claude Code","Burp Suite MCP","SQLite","Playwright"]},
+ {u:"iot",yr:"2026",t:"IoT 기기 · 임베디드 보안 진단",d:"바디캠·관제 시스템, IPTV 셋톱박스, 차량 통신 모듈 등 IoT 기기를 진단했습니다. 펌웨어와 통신 프로토콜, 연동 앱을 분석해 인증·접근통제 미흡, 암호화 키 관리, 명령어 삽입 취약점을 발견하고 개선 방안을 제시했습니다.",tags:["Firmware","Wireshark","Frida","MQTT","RTSP","SNMP","Python"]},
+ {u:"web-mobile",yr:"2024 — 2025",t:"웹 · 모바일 · API 시나리오 기반 모의침투",d:"웹 서비스와 모바일 앱, API의 인증·인가, 접근통제, XSS, 중요정보 노출을 점검했습니다. 찾은 취약점을 공격 시나리오로 연결해 계정 탈취나 중요정보 접근이 가능한지 검증하고 개선 방안을 제시했습니다.",tags:["Burp Suite","API","Frida","Android","JavaScript","OWASP"]},
  {u:"research",yr:"지속 활동",t:"버그바운티 · 취약점 연구",d:"여러 서비스와 시스템의 취약점을 연구하고 제보하고 있습니다. KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 KVE 20건을 등록했고, Patchstack·WPScan을 통해 CVE 85건에 발견자로 등재되었습니다.",tags:["Web Security","Vulnerability Research","Python"]}
 ];
 
