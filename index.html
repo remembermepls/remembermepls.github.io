@@ -284,13 +284,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
         <div class="lead">
           <p>웹·모바일 애플리케이션을 주로 진단하는 정보보안 컨설턴트입니다. 안랩 컨설팅팀에서 시나리오 기반 모의침투 테스트를 수행합니다. 공격자 관점에서 침투 시나리오를 세우고, 취약점이 실제로 어디까지 이어지는지 확인해 개선 방안을 제안합니다.</p>
           <p>웹에서는 인증·인가 우회, XSS, SQL Injection 같은 취약점을 연계해 계정 탈취나 중요정보 접근이 가능한지 검증합니다. 앱에서는 역공학과 동적 분석으로 인증정보 저장 방식과 무결성 검증을 살펴봅니다. IoT 기기(IPTV, AP, 통신 모듈)도 진단합니다.</p>
-          <p>개인 프로젝트로 AI를 활용해 직접 만든 <a href="work/abbf.html" style="color:var(--mint)">ABBF(AI 버그바운티 프레임워크)</a>로 취약점을 연구합니다. WordPress 플러그인 취약점을 제보해 <a href="#cve" style="color:var(--mint)">CVE 85건</a>에 발견자로 등재되었고, Patchstack 버그바운티 순위권을 유지하고 있습니다. KISA에서는 <a href="#cve" style="color:var(--mint)">KVE 번호 20건</a>을 받았으며, 2026년 「TS 보안 허점을 찾아라!」에서 <a href="#awards" style="color:var(--mint)">대상(국토교통부 장관상)</a>을 받았습니다.</p>
+          <p>개인 프로젝트로 AI를 활용해 직접 만든 <a href="work/abbf.html" style="color:var(--mint)">ABBF(AI 버그바운티 프레임워크)</a>로 취약점을 연구합니다. WordPress 플러그인 취약점을 제보해 <a href="#cve" style="color:var(--mint)">CVE 91건</a>에 발견자로 등재되었고, Patchstack 버그바운티 순위권을 유지하고 있습니다. KISA에서는 <a href="#cve" style="color:var(--mint)">KVE 번호 20건</a>을 받았으며, 2026년 「TS 보안 허점을 찾아라!」에서 <a href="#awards" style="color:var(--mint)">대상(국토교통부 장관상)</a>을 받았습니다.</p>
         </div>
       </div>
       <div>
         <div class="facts about-facts" style="margin-top:8px">
           <div><b>3+</b><span>년 실무 경력</span></div>
-          <div><b>85</b><span>건 CVE 등재</span></div>
+          <div><b>91</b><span>건 CVE 등재</span></div>
           <div><b>20</b><span>건 KVE 등록 (KISA)</span></div>
           <div><b>7</b><span>개 전문 자격</span></div>
         </div>
@@ -342,7 +342,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;ma
       <div class="bb" style="margin-top:0">
         <div class="bb-head">
           <div>
-            <div class="vid">CVE 85건 · Patchstack · WPScan</div>
+            <div class="vid">CVE 91건 · Patchstack · WPScan</div>
             <p class="bb-sub">WordPress 플러그인 취약점 · 모든 기록에 발견자로 강민석(AhnLab) 표기 · CVE 번호를 누르면 cve.org 공식 기록으로 이동합니다.</p>
           </div>
         </div>
@@ -445,7 +445,7 @@ const CAREER=[
    "2025 · 시나리오 기반 웹·앱·API 모의침투: 개인정보 접근과 서버 권한 획득까지 검증",
    "2024 · 10개 고객사 웹·모바일 체크리스트 진단 및 모의해킹",
    "위험도 평가, 조치 방안 제시, 이행 점검 수행",
-   "KISA KVE 20건 등록, WordPress 플러그인 취약점 85건 CVE 등재",
+   "KISA KVE 20건 등록, WordPress 플러그인 취약점 91건 CVE 등재",
    "「2026년 제8회 TS 보안 허점을 찾아라!」 대상(국토교통부 장관상) 수상"],
   tags:["Python","Kali Linux","Android","Burp Suite","Frida"]}
 ];
@@ -522,6 +522,7 @@ const VULNS=[
  ["2026-12-18","CVE-2026-152448","Charitable < 1.8.16","Content Injection","5.3",80],
  ["2026-12-20","CVE-2026-152494","Better Post & Filter Widgets for Elementor < 1.9.5","Content Injection","5.3",80],
  ["2026-12-21","CVE-2026-152519","Estatik < 4.3.10","Content Injection","5.3",80],
+ ["2026-12-24","CVE-2026-152523","Style Contact Form 7 < 1.4.2","Content Injection","5.3",80],
  ["2026-12-23","CVE-2026-152526","Magazine Blocks < 1.8.14","Content Injection","5.3",80],
  ["2026-12-21","CVE-2026-152565","BuddyPress Docs < 2.2.9","Content Injection","5.3",80],
  ["2026-12-21","CVE-2026-152566","Search in Place < 1.5.9","Content Injection","5.3",80],
@@ -534,7 +535,12 @@ const VULNS=[
  ["2026-12-22","CVE-2026-157137","Marquee Addons for Elementor < 3.9.99","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157140","The Pack Elementor addons < 2.2.0","Content Injection","5.3",80],
  ["2026-12-22","CVE-2026-157183","Nexter Blocks < 5.0.19","Content Injection","5.3",80],
- ["2026-12-23","CVE-2026-158656","Funnel Builder by FunnelKit < 3.20.0.2","Content Injection","5.3",80]
+ ["2026-12-23","CVE-2026-158656","Funnel Builder by FunnelKit < 3.20.0.2","Content Injection","5.3",80],
+ ["2026-12-24","CVE-2026-158674","Morning for WooCommerce < 2.5.2","Content Injection","5.3",80],
+ ["2026-12-24","CVE-2026-158675","HT Builder – WordPress Theme Builder for Elementor < 1.3.6","Content Injection","5.3",80],
+ ["2026-12-24","CVE-2026-158678","UsersWP – Social Login < 1.5.12","Content Injection","5.3",80],
+ ["2026-12-24","CVE-2026-159103","Advanced Classifieds & Directory Pro < 3.5.7","Content Injection","5.3",80],
+ ["2026-12-24","CVE-2026-159308","Five Star Restaurant Reservations < 2.11.0","Content Injection","5.3",80]
 ];
 const BOUNTY=[
  ["2025-08-09","KVE-2025-1027","SQL Injection",89],
@@ -571,7 +577,7 @@ const WORK=[
  {u:"abbf",yr:"2026 · 개발 중",t:"ABBF · AI Bug Bounty Framework",d:"AI 에이전트 24개가 정찰, 소스 분석, 취약점 시험, 재현, 보고서 초안을 나눠 맡는 보안점검 프레임워크입니다. 별도 에이전트가 취약점을 다시 재현해 오탐을 걸러냅니다. 이 도구로 찾은 취약점을 제보해 Patchstack 월간 5위(2026년 11월)에 올랐습니다.",tags:["Python","Claude Code","Burp Suite MCP","SQLite","Playwright"]},
  {u:"iot",yr:"2026",t:"IoT 기기 · 임베디드 보안 진단",d:"셋톱박스, 통신 모듈, AP, 바디캠 등 IoT 기기 30종 이상을 진단했습니다. 펌웨어와 하드웨어, 통신 구간, 연동 앱을 분석해 백도어와 명령어 삽입, 암호화 키 노출을 찾았고, 루트 셸 획득까지 확인했습니다.",tags:["Firmware","IDA","Ghidra","Wireshark","Frida","MQTT","RTSP","SNMP","Python"]},
  {u:"web-mobile",yr:"2024 — 2025",t:"웹 · 모바일 · API 시나리오 기반 모의침투",d:"국내 평가기준과 OWASP Top 10에 따른 체크리스트 진단에서 시작해 시나리오 기반 모의침투로 업무를 넓혔습니다. 취약점을 연결해 대량의 개인정보 접근과 서버 권한 획득이 가능한지 검증하고, 개선 방안을 제시했습니다.",tags:["Burp Suite","API","Frida","Android","JavaScript","OWASP"]},
- {u:"research",yr:"지속 활동",t:"버그바운티 · 취약점 연구",d:"여러 서비스와 시스템의 취약점을 연구하고 제보하고 있습니다. KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 KVE 20건을 등록했고, Patchstack·WPScan을 통해 CVE 85건에 발견자로 등재되었습니다.",tags:["Web Security","Vulnerability Research","Python"]}
+ {u:"research",yr:"지속 활동",t:"버그바운티 · 취약점 연구",d:"여러 서비스와 시스템의 취약점을 연구하고 제보하고 있습니다. KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 KVE 20건을 등록했고, Patchstack·WPScan을 통해 CVE 91건에 발견자로 등재되었습니다.",tags:["Web Security","Vulnerability Research","Python"]}
 ];
 
 /* ===== render ===== */
