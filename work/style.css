@@ -64,7 +64,7 @@ td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:t
 td:first-child{white-space:nowrap;font-weight:500;color:var(--fg)}
 
 figure{margin:20px 0 32px}
-figure a{display:block}
+figure>a{display:block}
 figure img{display:block;width:auto;max-width:100%;height:auto;max-height:720px;border:1px solid var(--line);border-radius:3px}
 figcaption{margin-top:10px;font-size:13px;color:var(--muted)}
 

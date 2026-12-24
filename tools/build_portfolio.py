@@ -55,12 +55,28 @@ def project(no, slug, title, period, target, tech, does, result, extra=""):
 dots = {"상": '<span class="on">●●●</span> 상', "중": '<span class="on">●●</span><span class="off">○</span> 중'}
 
 sev = lambda x: "Critical" if float(x)>=9 else "High" if float(x)>=7 else "Medium" if float(x)>=4 else "Low"
+# The PDF shows only a few highlights; the full lists stay on the site.
+top_cve = sorted(VULNS, key=lambda v: -float(v[4]))[:3]
+KVE_PICKS = ["KVE-2025-2300", "KVE-2025-1027", "KVE-2024-1947"]
+top_kve = [b for k in KVE_PICKS for b in BOUNTY if b[1] == k]
+
+# Non-breaking space, so "< 5.0.0" is never split across lines.
+keep_ver = lambda p: p.replace("< ", "<\u00a0").replace("≤ ", "≤\u00a0")
+
 cve_rows = "".join(
-    f"<tr><td class='nw'>{d}</td><td class='id nw'>{i}</td><td>{e(p)}</td><td>{e(t)}</td><td class='nw'>{sc} {sev(sc)}</td><td class='nw'>CWE-{w}</td></tr>"
-    for d, i, p, t, sc, w in VULNS)
+    f"<tr><td class='id nw'><a href='https://www.cve.org/CVERecord?id={i}'>{i}</a></td><td>{e(keep_ver(p))}</td><td>{e(t)}</td><td class='nw'>{sc} {sev(sc)}</td><td class='nw'>{d}</td></tr>"
+    for d, i, p, t, sc, w in top_cve)
 kve_rows = "".join(
-    f"<tr><td class='nw'>{d}</td><td class='id nw'>{c}</td><td>{e(t)}</td><td class='nw'>CWE-{w}</td></tr>"
-    for d, c, t, w in BOUNTY)
+    f"<tr><td class='id nw'>{c}</td><td>{e(t)}</td><td class='nw'>CWE-{w}</td><td class='nw'>{d}</td></tr>"
+    for d, c, t, w in top_kve)
+
+def rest(items, top, label, order):
+    left = [label(x) for x in items if x not in top]
+    parts = " · ".join(f"{k} {left.count(k)}건" for k in order if left.count(k))
+    return f'<p class="rest"><b>외 {len(left)}건</b><span>{parts}</span></p>'
+
+cve_rest = rest(VULNS, top_cve, lambda v: sev(v[4]), ["Critical", "High", "Medium", "Low"])
+kve_rest = rest(BOUNTY, top_kve, lambda b: {79: "XSS", 89: "SQL Injection"}.get(b[3], "기타"), ["SQL Injection", "XSS", "기타"])
 
 doc = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>강민석 포트폴리오</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
@@ -70,8 +86,7 @@ doc = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>강�
 *{{box-sizing:border-box}}
 body{{margin:0;font-family:"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;font-size:9.6pt;line-height:1.7;color:#2b2f33;word-break:keep-all;overflow-wrap:anywhere}}
 a{{color:inherit;text-decoration:none}}
-.page{{break-after:page}}
-.new{{break-before:page}} .keep{{break-inside:avoid;padding-top:44px}}
+.new{{break-before:page}}
 h1,h2,h3{{color:var(--ink)}}
 h2{{font-size:18pt;font-weight:700;letter-spacing:-.02em;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--ink);break-after:avoid}}
 h2 .n,.eyebrow,.no,.when,.steps small,.id,.contact b{{font-family:"IBM Plex Mono","Noto Sans KR","Noto Sans CJK KR",monospace}}
@@ -87,7 +102,7 @@ table{{width:100%;border-collapse:collapse}}
 .kv td{{padding:6px 0;border-bottom:1px solid var(--line)}}
 .grid th{{color:var(--muted);text-align:left;padding:7px 8px 7px 0;font-weight:500;font-size:8.6pt;border-bottom:1px solid var(--ink)}}
 .grid td{{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);font-size:9.2pt;vertical-align:top}}
-.grid.small td,.grid.small th{{font-size:8pt;padding:4px 8px 4px 0;line-height:1.5}}
+.rest{{display:flex;justify-content:space-between;margin:0;padding:10px 0;color:var(--muted);font-size:9pt}} .rest b{{color:var(--ink)}}
 .grid tr{{break-inside:avoid}} thead{{display:table-header-group}}
 .nw{{white-space:nowrap}} .id{{color:var(--ink);font-weight:500}}
 .on{{color:var(--accent)}} .off{{color:#c3c7be}}
@@ -117,7 +132,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
 .sub{{margin:0 0 8px;color:var(--muted);font-size:8.6pt}}
 </style></head><body>
 
-<section class="page cover">
+<section class="cover">
   <div class="eyebrow">Portfolio</div>
   <div><h1>강민석</h1><div class="en">Kang MinSeok</div>
   <div class="role">정보보안 컨설턴트 · 모의해킹 및 취약점 분석 전문가</div>
@@ -133,7 +148,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
   <div class="contact"><div><b>Email</b>k01753927@gmail.com</div><div><b>LinkedIn</b>linkedin.com/in/minseok-kang-399813284</div><div><b>Web</b><a href="https://{SITE}/">{SITE}</a></div></div></div>
 </section>
 
-<section>
+<section class="new">
   <h2><span class="n">01</span>프로필</h2>
   {kv([("이름","강민석 (Kang MinSeok)"),("직무","정보보안 컨설턴트 / 모의해킹 및 취약점 분석"),("현 소속","안랩 컨설팅팀 (2023.10 ~ 현재)"),("학력","경남과학기술대학교 컴퓨터공학과 학사 (2020.02 졸업)"),("지역","대한민국, 서울"),("연락처","k01753927@gmail.com")])}
   <h4>자기소개</h4>
@@ -150,7 +165,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
   </div>
 </section>
 
-<section class="keep">
+<section class="new">
   <h2><span class="n">02</span>경력</h2>
   <h3 style="margin-top:4px">안랩 <span class="muted" style="font-weight:400;font-size:9.4pt">컨설팅팀 · 정보보안 컨설턴트</span><span class="when">2023.10 – 현재 ({TENURE})</span></h3>
   {bullets(CAREER)}
@@ -165,7 +180,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
   {project("04","research","버그바운티 및 보안 취약점 연구","지속 활동","다양한 서비스와 시스템","Web Security, Vulnerability Research, Python",["KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 취약점 제보","Patchstack·WPScan을 통해 WordPress 플러그인 취약점 제보",f"{AWARD}에서 SQL Injection, XSS, IDOR 등 제보"],f"KVE {NK}건 등록, CVE {NC}건 발견자 등재, {AWARD} 대상(국토교통부 장관상)을 수상했습니다.")}
 </section>
 
-<section class="keep">
+<section class="new">
   <h2><span class="n">04</span>핵심 역량</h2>
   <p class="legend"><span class="on">●●●</span> 상: 단독으로 진단을 수행하고 결과를 책임질 수 있는 수준 &nbsp;&nbsp; <span class="on">●●</span><span class="off">○</span> 중: 실무 진단에 활용하는 수준</p>
   <table class="grid"><thead><tr><th>분야</th><th>기술 및 도구</th><th>숙련도</th></tr></thead><tbody>
@@ -173,17 +188,20 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
   </tbody></table>
 </section>
 
-<section style="padding-top:44px">
+<section class="new">
   <h2><span class="n">05</span>CVE &amp; KVE</h2>
   <h3 style="margin-top:4px">CVE {NC}건 · Patchstack · WPScan</h3>
   <p class="sub">WordPress 플러그인 취약점 · 모든 기록에 발견자 "Kang MinSeok (AhnLab)" 표기 · cve.org 공개 기록</p>
-  <table class="grid small"><thead><tr><th>공개일</th><th>CVE 번호</th><th style="width:36%">대상 플러그인</th><th>취약점 종류</th><th>CVSS</th><th>CWE</th></tr></thead><tbody>{cve_rows}</tbody></table>
-  <h3 style="margin-top:26px;break-after:avoid">KVE {NK}건 · 한국인터넷진흥원(KISA)</h3>
+  <table class="grid"><thead><tr><th>CVE 번호</th><th>대상 플러그인</th><th>취약점 종류</th><th>CVSS</th><th>공개일</th></tr></thead><tbody>{cve_rows}</tbody></table>
+  {cve_rest}
+  <h3 style="margin-top:34px">KVE {NK}건 · 한국인터넷진흥원(KISA)</h3>
   <p class="sub">KISA 취약점 신고 증명서 2026.11.18 발급 · 핵더챌린지 17건, 화이트햇투게더 3건 · 대상 기관은 비공개</p>
-  <table class="grid small"><thead><tr><th>접수일</th><th>KVE 번호</th><th>취약점 종류</th><th>CWE</th></tr></thead><tbody>{kve_rows}</tbody></table>
+  <table class="grid"><thead><tr><th>KVE 번호</th><th>취약점 종류</th><th>CWE</th><th>접수일</th></tr></thead><tbody>{kve_rows}</tbody></table>
+  {kve_rest}
+  <p class="more" style="margin-top:22px"><a href="https://{SITE}/#cve">전체 목록 보기 → {SITE}/#cve</a></p>
 </section>
 
-<section class="keep">
+<section class="new">
   <h2><span class="n">06</span>수상</h2>
   <div class="award">
     <div class="rank">2026 · 대상 · 국토교통부 장관상</div>
@@ -194,7 +212,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
   </div>
 </section>
 
-<section class="keep">
+<section class="new">
   <h2><span class="n">07</span>자격증</h2>
   <table class="grid"><thead><tr><th>자격증</th><th>설명</th><th>취득</th></tr></thead><tbody>
   {"".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td class='nw'>{c}</td></tr>" for a,b,c in CERTS)}
