@@ -117,8 +117,8 @@ def main(path):
 
     n = len(rows)
     subs = [
-        (r'제보해 <a href="#cve" style="color:var\(--mint\)">CVE \d+건</a>에 발견자로',
-         f'제보해 <a href="#cve" style="color:var(--mint)">CVE {n}건</a>에 발견자로'),
+        (r'연구하며 <a href="#cve" style="color:var\(--mint\)">CVE \d+건</a>에 발견자로',
+         f'연구하며 <a href="#cve" style="color:var(--mint)">CVE {n}건</a>에 발견자로'),
         (r'취약점 \d+건 CVE 등재"', f'취약점 {n}건 CVE 등재"'),
         (r"<b>\d+</b><span>건 CVE 등재", f"<b>{n}</b><span>건 CVE 등재"),
         (r"CVE \d+건 · ", f"CVE {n}건 · "),
