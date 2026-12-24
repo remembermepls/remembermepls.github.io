@@ -20,15 +20,24 @@
     <p class="sum">웹 서비스와 모바일 앱, 그 뒤의 API를 함께 점검하고, 찾은 취약점을 공격 시나리오로 연결해 실제 피해로 이어지는지 검증했습니다.</p>
     <dl class="meta">
       <div><dt>대상</dt><dd>웹 서비스, 모바일 애플리케이션, API</dd></div>
-      <div><dt>기술</dt><dd>Burp Suite, Frida, JavaScript, Android, OWASP Top 10, OWASP API Security Top 10</dd></div>
+      <div><dt>기준</dt><dd>주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드, 전자금융기반시설 보안 취약점 평가기준, OWASP Top 10, OWASP API Security Top 10</dd></div>
+      <div><dt>기술</dt><dd>Burp Suite, Frida, JavaScript, Android</dd></div>
     </dl>
   </header>
+  <section><div class="wrap">
+    <h2>업무 범위</h2>
+    <h3>2024 · 체크리스트 진단과 모의해킹</h3>
+    <p>한 해 동안 10개 고객사의 웹 서비스와 모바일 앱을 점검했습니다. 국내 평가기준과 OWASP Top 10에 따라 항목별로 진단하며 점검 역량을 다졌습니다.</p>
+    <h3>2025 · 시나리오 기반 모의침투</h3>
+    <p>고객사에 상주하며 개인정보 접근, 계정 탈취, 서버 장악 같은 공격 목표를 정하고 침투 경로를 세워 검증했습니다. 체크리스트만으로는 찾기 어려운 비즈니스 로직과 권한 검증 취약점까지 확인했습니다.</p>
+  </div></section>
   <section><div class="wrap">
     <h2>무엇을 확인했나</h2>
     <h3>웹</h3>
     <ul>
       <li>인증을 우회하거나 다른 사용자의 데이터, 관리자 기능에 접근할 수 있는지</li>
-      <li>입력값이 스크립트로 실행되는지(XSS)</li>
+      <li>입력값이 스크립트나 SQL로 실행되는지(XSS, SQL Injection)</li>
+      <li>파일 업로드로 서버에서 코드를 실행할 수 있는지</li>
     </ul>
     <h3>API</h3>
     <ul>
@@ -55,7 +64,12 @@
   </div></section>
   <section><div class="wrap">
     <h2>결과</h2>
-    <p>취약점을 하나씩 나열하는 데 그치지 않고 공격 흐름과 영향도를 함께 설명하고, 개발·운영 환경에 맞는 개선 방안을 제시했습니다.</p>
+    <ul>
+      <li>탈취한 관리자 키로 대량의 개인정보에 접근할 수 있음을 확인</li>
+      <li>SQL Injection으로 데이터베이스 정보 조회</li>
+      <li>파일 업로드 취약점으로 웹셸을 실행해 서버 권한 획득</li>
+    </ul>
+    <p style="margin-top:18px">취약점을 하나씩 나열하는 데 그치지 않고 공격 흐름과 영향도를 함께 설명하고, 개발·운영 환경에 맞는 개선 방안을 제시했습니다.</p>
     <p>고객사와 제품, 세부 취약점 정보는 공개하지 않습니다.</p>
   </div></section>
 </main>

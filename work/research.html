@@ -20,7 +20,7 @@
     <p class="sum">공개된 서비스와 WordPress 플러그인의 취약점을 찾아 제보하고, KVE와 CVE로 등록하고 있습니다.</p>
     <dl class="meta">
       <div><dt>제보처</dt><dd>KISA(핵더챌린지, 화이트햇투게더), Patchstack, WPScan</dd></div>
-      <div><dt>기술</dt><dd>웹 보안, 소스 분석, Python</dd></div>
+      <div><dt>기술</dt><dd>웹 보안, 소스 분석, Python, ABBF(직접 개발)</dd></div>
     </dl>
   </header>
   <section><div class="wrap">
@@ -39,10 +39,22 @@
       <li><b>로컬 재현</b><p>내 PC의 시험 환경에서 실제로 동작하는지 확인합니다.</p></li>
       <li><b>제보</b><p>재현 절차와 영향을 정리해 제보하고, 공개되면 번호를 기록합니다.</p></li>
     </ol>
-    <p style="margin-top:24px">이 과정의 반복 작업을 줄이려고 <a href="abbf.html">ABBF</a>를 만들고 있습니다.</p>
+    <p style="margin-top:24px">직접 개발한 <a href="abbf.html">ABBF(AI Bug Bounty Framework)</a>로 소스 분석과 재현을 자동화하고, 결과는 직접 확인한 뒤 제보합니다.</p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>대표 취약점</h2>
+    <div class="tw"><table>
+      <thead><tr><th>CVE 번호</th><th>대상과 취약점</th><th>CVSS</th></tr></thead>
+      <tbody>
+        <tr><td>CVE-2026-128839</td><td>Sirat Demo Importer · 임의 플러그인 설치를 통한 RCE</td><td>9.9 Critical</td></tr>
+        <tr><td>CVE-2026-135997</td><td>Enable Media Replace · PHP Object Injection</td><td>8.8 High</td></tr>
+        <tr><td>CVE-2026-134987</td><td>WordPress File Upload · 임의 파일 삭제</td><td>8.6 High</td></tr>
+      </tbody>
+    </table></div>
   </div></section>
   <section><div class="wrap">
     <h2>결과</h2>
+    <p>지금까지 약 80건의 CVE에 발견자로 등재되었고, Patchstack 버그바운티 월간 순위는 2026년 11월 5위(224명 중)였습니다. 12월에는 24일 기준 4위입니다.</p>
     <p>KISA에서 KVE 번호 20건을 받았고, 「2026년 제8회 TS 보안 허점을 찾아라!」에서 대상(국토교통부 장관상)을 수상했습니다. CVE 목록은 매일 갱신되며 <a href="../#cve">CVE &amp; KVE</a>에서 볼 수 있습니다.</p>
   </div></section>
 </main>

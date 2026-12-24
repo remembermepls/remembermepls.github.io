@@ -44,13 +44,81 @@ def shot(name, caption):
     data = base64.b64encode(open(p, "rb").read()).decode()
     return f'<figure><img src="data:image/webp;base64,{data}" alt=""><figcaption>{e(caption)}</figcaption></figure>'
 
-def project(no, slug, title, period, target, tech, does, result, extra=""):
+def grid(heads, rows):
+    return ('<table class="grid"><thead><tr>' + "".join(f"<th>{e(h)}</th>" for h in heads) + "</tr></thead><tbody>"
+            + "".join("<tr>" + "".join(f"<td>{'<b>' + e(c) + '</b>' if n == 0 else e(c)}</td>" for n, c in enumerate(r)) + "</tr>" for r in rows)
+            + "</tbody></table>")
+
+def project(no, slug, title, period, meta, overview, work, results, extra=""):
+    """One project: what it was, what I did, what came out of it."""
     url = f"{SITE}/work/{slug}.html"
     return f'''<div class="proj"><h3><span class="no">{no}</span>{e(title)}<span class="when">{e(period)}</span></h3>
-{kv([("대상", target), ("기술", tech)])}
-{bullets(does)}
-{extra}<p class="result">{e(result)}</p>
+<p class="over">{e(overview)}</p>
+{kv(meta)}
+<h4>주요 수행 업무</h4>{kv(work)}
+{extra}<h4>주요 성과</h4><div class="result">{bullets(results)}</div>
 <p class="more"><a href="https://{url}">자세히 보기 → {url}</a></p></div>'''
+
+PROJECTS = [
+    project("01", "abbf", "ABBF · AI Bug Bounty Framework", "2026 · 개발 중",
+        [("역할", "기획, 설계, 개발, 운영 (개인 프로젝트)"),
+         ("대상", "웹, API, 모바일 앱, WordPress 플러그인, Docker·Kubernetes 설정"),
+         ("기술", "Python, Claude Code, Burp Suite MCP, SQLite, Playwright, Docker")],
+        "AI를 활용한 해킹이 늘면서 사람이 일일이 점검하는 방식만으로는 대응하기 어렵다고 느껴 만든 보안점검 프레임워크입니다. AI의 판단을 그대로 믿지 않도록 재현과 검증 단계를 따로 뒀습니다.",
+        [("에이전트 설계", "AI 에이전트 24개가 정찰, 소스 분석, 취약점 시험, 재현, 보고서 초안을 분담"),
+         ("소스 분석 연계", "소스코드에서 찾은 후보를 실제 요청으로 재현해 취약점 여부 확인"),
+         ("오탐·미탐 관리", "별도 에이전트가 다시 재현해 확정하고, OWASP 점검표로 빠진 항목 확인"),
+         ("안전장치", "허용 범위를 벗어난 요청과 위험한 명령을 실행 직전에 차단")],
+        ["ABBF로 찾은 취약점을 직접 확인해 제보하고 약 80건의 CVE 등재",
+         "Patchstack 버그바운티 월간 순위 2026년 11월 5위 (224명 중)",
+         "실습용 앱 점검: 약 55분, AI 사용 비용 35.87달러로 취약점 18건을 찾아 모두 재현"],
+        shot("abbf-map.webp", "실행 화면: 실습용 앱 OWASP Juice Shop을 로컬에서 진단한 결과. 목표 8개 달성, 취약점 18건 재현")),
+    project("02", "iot", "IoT 기기 · 임베디드 보안 진단", "2026",
+        [("역할", "범위 협의, 취약점 분석, 모의해킹, 보고, 이행 점검"),
+         ("대상", "IPTV 셋톱박스, 통신 모듈, AP, 바디캠·관제 시스템 등 30종 이상"),
+         ("기술", "IDA, Ghidra, Wireshark, Frida, Python, UART, JTAG, MQTT, RTSP, WebSocket, SNMP")],
+        "기기 자체는 물론 연결된 앱과 서버, 통신 구간까지 점검하고, 취약점이 실제 기기 제어나 정보 유출로 이어지는지 확인했습니다.",
+        [("펌웨어·하드웨어", "저장된 인증정보와 암호화 키 노출, 디버그 포트를 통한 권한 획득 점검"),
+         ("네트워크·통신", "MQTT, RTSP, WebSocket, SNMP를 인증 없이 쓸 수 있는지 점검"),
+         ("인증·권한", "관리자 기능의 인증 우회, 비인가 기기 제어, 명령어 삽입 검증"),
+         ("앱·API", "연동 앱의 인증정보 저장, 무결성 검증과 관리자 API 접근통제 점검"),
+         ("업데이트·개인정보", "펌웨어 업데이트 검증 과정과 영상·음성·계정 정보 보호 상태 점검")],
+        ["펌웨어 백도어와 명령어 삽입(Command Injection)으로 시스템 명령 실행",
+         "USB 자동 마운트 과정의 취약점(RCE)으로 루트 셸 획득",
+         "펌웨어에서 암호화 키를 찾아 암호화된 데이터 복호화",
+         "다른 사용자의 영상을 추출할 수 있는 취약점 발견"]),
+    project("03", "web-mobile", "웹 · 모바일 · API 시나리오 기반 모의침투", "2024 – 2025",
+        [("역할", "침투 시나리오 수립, 취약점 분석 및 검증, 개선 방안 제시"),
+         ("대상", "웹 서비스, 모바일 애플리케이션, API (2024년 10개 고객사, 2025년 상주 컨설팅)"),
+         ("기준", "주요정보통신기반시설 상세가이드, 전자금융기반시설 평가기준, OWASP Top 10"),
+         ("기술", "Burp Suite, Frida, JavaScript, Android")],
+        "국내 평가기준에 따른 체크리스트 진단에서 시작해, 공격 목표와 침투 경로를 세워 검증하는 시나리오 기반 모의침투로 업무를 넓혔습니다.",
+        [("시나리오 수립", "개인정보 접근, 계정 탈취, 서버 장악을 목표로 침투 경로 설계"),
+         ("인증·권한", "인증 우회, 다른 사용자의 데이터 접근, 관리자 기능 직접 호출 검증"),
+         ("입력값·파일", "SQL Injection, XSS, 파일 업로드 취약점 검증"),
+         ("API·모바일 앱", "과도한 정보 노출과 앱 내 인증정보·키 노출 점검"),
+         ("연계 공격", "취약점을 연결해 실제 피해 범위를 확인하고 개선 방안 제시")],
+        ["탈취한 관리자 키로 대량의 개인정보에 접근할 수 있음을 확인",
+         "SQL Injection으로 데이터베이스 정보 조회",
+         "파일 업로드 취약점으로 웹셸을 실행해 서버 권한 획득"]),
+    project("04", "research", "버그바운티 · 취약점 연구", "지속 활동",
+        [("제보처", "KISA(핵더챌린지, 화이트햇투게더), Patchstack, WPScan"),
+         ("기술", "웹 보안, 소스 분석, Python, ABBF(직접 개발)")],
+        "직접 개발한 ABBF로 WordPress 플러그인의 소스코드를 분석하고, 취약점을 재현해 제보하고 있습니다.",
+        [("진입점 찾기", "비로그인 사용자나 낮은 권한으로 호출할 수 있는 기능 확인"),
+         ("소스 추적", "입력값이 권한 검사를 거쳐 위험한 함수까지 이어지는 흐름 분석"),
+         ("재현·제보", "로컬 환경에서 재현한 뒤 절차와 영향을 정리해 제보")],
+        [f"CVE {NC}건 발견자 등재, KVE {NK}건 등록", f"{AWARD} 대상(국토교통부 장관상) 수상"]),
+]
+
+STRENGTHS = [
+    ("AI 점검 자동화", "AI 에이전트 24개로 구성한 보안점검 프레임워크를 직접 설계·개발"),
+    ("정적·동적 점검 연계", "소스코드에서 찾은 후보를 실제 요청으로 재현해 취약점 여부 확정"),
+    ("웹·모바일·API 진단", "국내 평가기준과 OWASP Top 10에 따른 진단, 시나리오 기반 모의침투"),
+    ("IoT·임베디드 진단", "펌웨어, 하드웨어, 통신 구간, 연동 앱까지 함께 점검"),
+    ("악용 가능성·영향도 분석", "취약점을 연결해 개인정보 접근과 서버 권한 획득까지 검증"),
+    ("개선 및 재검증", "위험도에 따른 조치 방안 제시, 이행 점검 수행"),
+]
 
 dots = {"상": '<span class="on">●●●</span> 상', "중": '<span class="on">●●</span><span class="off">○</span> 중'}
 
@@ -106,10 +174,10 @@ table{{width:100%;border-collapse:collapse}}
 .grid tr{{break-inside:avoid}} thead{{display:table-header-group}}
 .nw{{white-space:nowrap}} .id{{color:var(--ink);font-weight:500}}
 .on{{color:var(--accent)}} .off{{color:#c3c7be}}
-.proj{{break-inside:avoid;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--line)}}
+.proj{{break-inside:avoid;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}}
 .proj:last-child{{border-bottom:0}} .proj h3{{margin-top:0}} .proj ul{{margin-top:10px}}
-.result{{margin:10px 0 0;background:var(--tint);padding:8px 12px;color:var(--ink)}}
-figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{margin-top:4px;font-size:8pt;color:var(--muted)}}
+.result{{background:var(--tint);padding:8px 12px;color:var(--ink)}} .proj .result ul{{margin:0}} .proj h4{{margin:14px 0 4px}} .over{{margin-bottom:4px}} .proj .kv th,.proj .kv td{{padding:3px 0}} .proj .result{{padding:5px 12px}} .proj li{{margin:1px 0}}
+figure{{margin:10px 0 0}} figure img{{display:block;width:84%}} figcaption{{margin-top:4px;font-size:8pt;color:var(--muted)}}
 .more{{margin:8px 0 0;font-size:8.4pt;color:var(--accent)}}
 .muted{{color:var(--muted)}} .hl{{color:var(--accent);font-weight:700;white-space:nowrap}}
 .cover{{height:255mm;display:flex;flex-direction:column;justify-content:space-between;padding:6mm 0 0}}
@@ -174,10 +242,7 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
 
 <section class="new">
   <h2><span class="n">03</span>주요 프로젝트</h2>
-  {project("01","abbf","ABBF · AI Bug Bounty Framework","2026 · 개발 중","웹, API, 모바일 앱, WordPress 플러그인","Python, Claude Code, Burp Suite MCP, SQLite, Playwright, Docker",["AI 에이전트 24개가 사이트 지도, 계획, 취약점 시험, 재현, 보고서 초안을 나눠 맡도록 설계","모든 결과를 SQLite 지식 그래프에 기록하고, 다음에 실행할 에이전트는 Python 코드가 규칙대로 결정","허용 범위를 벗어난 요청과 위험한 명령을 실행 직전에 차단하는 가드 구현","취약점 후보는 별도 에이전트가 다시 재현하고, 요청·응답 원문과 화면 캡처를 증적으로 저장"],"정찰부터 보고서 초안까지의 반복 작업을 자동화했습니다. 최종 확인과 제출은 사람이 합니다.",shot("abbf-map.webp","실행 화면: 실습용 앱 OWASP Juice Shop을 로컬에서 진단한 결과. 목표 8개 달성, 취약점 18건 재현"))}
-  {project("02","iot","IoT 기기 · 임베디드 보안 진단","2026","바디캠·관제 시스템, IPTV 셋톱박스, AP, 차량 통신 모듈","펌웨어 분석, Wireshark, Frida, Python, MQTT, RTSP, SNMP, WebSocket",["바디캠·관제: 앱, 서버, 단말 간 MQTT, RTSP, WebSocket 구간의 인증·접근통제 검증","IPTV 셋톱박스: 펌웨어와 DIAL, SNMP, RTSP, 관리자 API를 분석해 원격 제어 가능성 검증","차량 통신 모듈: 명령 처리 흐름을 분석해 명령어 삽입과 비인가 제어 가능성 검증","연동 앱의 인증정보 저장 방식, 무결성 검증, 디버깅 방어체계 평가"],"인증·접근통제 미흡, 암호화 키 관리, 명령어 삽입 취약점을 발견하고 구간별 개선 방안을 도출했습니다.")}
-  {project("03","web-mobile","웹 · 모바일 · API 시나리오 기반 모의침투","2024 – 2025","웹 서비스, 모바일 애플리케이션, API","Burp Suite, Frida, JavaScript, Android, OWASP Top 10, OWASP API Security Top 10",["공격 목표와 침투 경로를 시나리오로 세우고 모의침투 테스트 수행","웹의 인증·인가 미흡과 XSS, 중요정보 노출 점검","API의 권한 검증, 다른 사용자 데이터 접근, 과도한 정보 노출 점검","Android 앱의 인증정보 관리와 중요정보 노출 동적 분석"],"취약점을 연결해 실제 영향도를 평가하고, 개발·운영 환경에 맞는 개선 방안을 제시했습니다.")}
-  {project("04","research","버그바운티 및 보안 취약점 연구","지속 활동","다양한 서비스와 시스템","Web Security, Vulnerability Research, Python",["KISA 버그바운티(핵더챌린지, 화이트햇투게더)로 취약점 제보","Patchstack·WPScan을 통해 WordPress 플러그인 취약점 제보",f"{AWARD}에서 SQL Injection, XSS, IDOR 등 제보"],f"KVE {NK}건 등록, CVE {NC}건 발견자 등재, {AWARD} 대상(국토교통부 장관상)을 수상했습니다.")}
+  {"".join(PROJECTS)}
 </section>
 
 <section class="new">
@@ -186,6 +251,8 @@ figure{{margin:10px 0 0}} figure img{{display:block;width:88%}} figcaption{{marg
   <table class="grid"><thead><tr><th>분야</th><th>기술 및 도구</th><th>숙련도</th></tr></thead><tbody>
   {"".join(f"<tr><td><b>{e(a)}</b></td><td>{e(b)}</td><td class='nw'>{dots[c]}</td></tr>" for a,b,c in SKILLS)}
   </tbody></table>
+  <h4 style="margin-top:34px">진단 역량</h4>
+  {grid(["역량", "관련 경험"], STRENGTHS)}
 </section>
 
 <section class="new">
