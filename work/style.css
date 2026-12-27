@@ -59,12 +59,37 @@ pre code{padding:0;background:none;font:inherit}
 .steps b{display:block;font:700 16px/1.75 var(--display)}
 .steps p{margin:2px 0 0;font-size:14.5px}
 
-/* architecture */
-.arch{display:grid;gap:10px;margin:0 0 24px}
-.arch div{padding:14px 18px;border:1px solid var(--line);border-radius:3px}
-.arch .hot{border-color:var(--accent)}
-.arch b{display:block;font:700 15px/1.5 var(--display)}
-.arch span{font-size:13.5px;color:var(--muted)}
+/* diagrams */
+.dia-scroll{overflow-x:auto;padding:16px;border:1px solid var(--line);border-radius:3px}
+.dia svg{display:block;width:100%;min-width:680px;height:auto}
+.dia text{text-anchor:middle;font-family:var(--body)}
+.dia .t{font-size:15px;font-weight:700;fill:var(--fg)}
+.dia .s{font-size:12px;fill:var(--muted)}
+.dia .l{font-size:12px;fill:var(--muted)}
+.dia .k{font-size:12.5px;font-weight:500;fill:var(--soft)}
+.dia .b{fill:var(--bg);stroke:var(--faint)}
+.dia .c{fill:var(--panel);stroke:var(--line)}
+.dia .hot{stroke:var(--accent);stroke-width:2}
+.dia .a{fill:none;stroke:var(--muted);stroke-width:1.4}
+.dia .d{stroke:var(--accent);stroke-dasharray:5 4}
+.dia marker path{fill:var(--muted)}
+.swipe{display:none}
+@media (max-width:740px){.swipe{display:inline}}
+
+/* advisory reports */
+.toc{display:grid;gap:0;margin:0;padding:0;list-style:none}
+section .toc li{max-width:none;margin:0;border-bottom:1px solid var(--line)}
+.toc a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:14px 0;text-decoration:none}
+.toc a:hover b{color:var(--accent)}
+.toc span{color:var(--muted);font-size:14px}
+.spec{display:grid;grid-template-columns:max-content 1fr;gap:6px 24px;margin:0 0 8px;font-size:14px}
+.spec dt{color:var(--faint)}
+.spec dd{margin:0;color:var(--soft)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px;margin:18px 0;padding:0;list-style:none}
+section .flow li{position:relative;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:3px;font-size:13.5px;line-height:1.6}
+.flow li:last-child{border-color:var(--accent)}
+@media (min-width:760px){.flow li:not(:last-child)::after{content:"→";position:absolute;right:-18px;top:50%;translate:0 -50%;color:var(--faint)}}
+@media (max-width:759px){.flow{grid-template-columns:1fr}.flow li:not(:last-child)::after{content:"↓";position:absolute;left:50%;bottom:-23px;color:var(--faint)}}
 
 .tw{overflow-x:auto;margin:18px 0}
 table{width:100%;min-width:520px;border-collapse:collapse;font-size:14px}

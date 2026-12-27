@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <nav class="bar"><div class="wrap"><a href="../"><b>MinSeok</b></a><div class="go"><a href="../#work">← 프로젝트 목록</a><button class="theme" type="button" aria-label="어둡게 보기"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>어둡게 보기</span></button></div></div></nav>
@@ -35,14 +35,49 @@
   <section><div class="wrap">
     <h2>구조</h2>
     <p>역할이 나뉜 에이전트들이 공용 기록장인 지식 그래프를 보며 점검부터 보고서까지 이어서 진행합니다.</p>
-    <div class="arch">
-      <div><b>ABBF 앱</b><span>점검을 시작하고 진행 상황, 취약점, 보고서를 확인하는 화면입니다.</span></div>
-      <div><b>오케스트레이터</b><span>그래프 상태를 읽고 다음에 실행할 에이전트를 정합니다. AI가 아니라 Python 코드가 정해진 규칙대로 판단합니다.</span></div>
-      <div><b>에이전트 24개</b><span>정찰, 권한, 인증, XSS, 인젝션 등 분야별로 역할이 나뉩니다. 기본 3개까지 동시에 실행합니다.</span></div>
-      <div class="hot"><b>가드</b><span>에이전트가 셸, 웹 요청, Burp 도구를 쓰기 직전에 끼어들어 허용, 차단, 승인 요청 중 하나로 판정합니다.</span></div>
-      <div><b>Burp Suite → 진단 대상</b><span>요청이 Burp를 거치므로 원문이 히스토리에 남아 사람이 그대로 다시 확인할 수 있습니다.</span></div>
-    </div>
-    <p>에이전트끼리는 직접 대화하지 않습니다. 목표, 할 일, 알아낸 사실, 취약점을 SQLite로 만든 지식 그래프에 쓰고, 다음 에이전트가 그래프를 읽습니다.</p>
+    <figure class="dia"><div class="dia-scroll" tabindex="0" role="group" aria-label="ABBF 아키텍처 다이어그램"><svg viewBox="0 0 800 626" role="img" aria-labelledby="dt dd">
+      <title id="dt">ABBF 아키텍처</title>
+      <desc id="dd">사람이 ABBF 앱에서 점검을 시작하면 오케스트레이터가 지식 그래프를 읽고 에이전트를 실행한다. 에이전트는 결과를 그래프에 기록하고, 모든 명령과 요청은 가드의 검사를 거친다. 허용된 웹 요청만 Burp Suite를 지나 진단 대상으로 가고, 승인이 필요하면 사람에게 묻는다.</desc>
+      <defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z"/></marker></defs>
+      <rect class="b " x="48" y="16" width="200" height="64" rx="4"/><text class="t" x="148.0" y="44.0">사람</text><text class="s" x="148.0" y="63.0">범위 설정 · 결과 판단 · 제출</text>
+      <rect class="b " x="330" y="16" width="200" height="64" rx="4"/><text class="t" x="430.0" y="44.0">ABBF 앱</text><text class="s" x="430.0" y="63.0">진행 상황 · 취약점 · 보고서</text>
+      <path class="a " d="M248 48H330" marker-end="url(#ah)" marker-start="url(#ah)"/>
+      <path class="a " d="M430 80V136" marker-end="url(#ah)"/>
+      <text class="l" x="442" y="113" style="text-anchor:start">점검 시작</text>
+      <rect class="b " x="330" y="136" width="200" height="64" rx="4"/><text class="t" x="430.0" y="164.0">오케스트레이터</text><text class="s" x="430.0" y="183.0">정해진 규칙대로 배정(Python)</text>
+      <rect class="b " x="630" y="136" width="154" height="234" rx="4"/><text class="t" x="707.0" y="249.0">지식 그래프</text><text class="s" x="707.0" y="268.0">목표 · 작업 · 사실 · 취약점</text>
+      <text class="l" x="707" y="292" style="text-anchor:middle">SQLite</text>
+      <path class="a " d="M630 168H530" marker-end="url(#ah)"/>
+      <text class="l" x="580" y="158" style="text-anchor:middle">상태 읽기</text>
+      <path class="a " d="M430 200V256" marker-end="url(#ah)"/>
+      <text class="l" x="442" y="233" style="text-anchor:start">다음 에이전트 실행</text>
+      <rect class="b" x="48" y="256" width="482" height="114" rx="4"/><text class="t" x="64" y="283" style="text-anchor:start">에이전트 24개</text><text class="s" x="514" y="283" style="text-anchor:end">기본 3개까지 동시 실행</text>
+      <rect class="c" x="64" y="304" width="86" height="46" rx="3"/><text class="k" x="107" y="332">사이트 지도</text>
+      <rect class="c" x="155" y="304" width="86" height="46" rx="3"/><text class="k" x="198" y="332">계획</text>
+      <rect class="c" x="246" y="304" width="86" height="46" rx="3"/><text class="k" x="289" y="332">분야별 점검</text>
+      <rect class="c" x="337" y="304" width="86" height="46" rx="3"/><text class="k" x="380" y="332">독립 재현</text>
+      <rect class="c" x="428" y="304" width="86" height="46" rx="3"/><text class="k" x="471" y="332">보고서</text>
+      <path class="a " d="M530 313H630" marker-end="url(#ah)" marker-start="url(#ah)"/>
+      <text class="l" x="580" y="303" style="text-anchor:middle">기록 · 조회</text>
+      <path class="a " d="M289 370V426" marker-end="url(#ah)"/>
+      <text class="l" x="301" y="403" style="text-anchor:start">명령 · 요청 실행 직전</text>
+      <rect class="b hot" x="48" y="426" width="482" height="64" rx="4"/><text class="t" x="289.0" y="454.0">가드</text><text class="s" x="289.0" y="473.0">위험 명령, 진단 범위, 상태 변경, 속도를 검사해 허용 · 차단 · 승인 요청</text>
+      <path class="a d" d="M48 458H20V48H48" marker-end="url(#ah)"/>
+      <text class="l" transform="translate(13 253) rotate(-90)">승인 요청</text>
+      <path class="a " d="M148 490V546" marker-end="url(#ah)"/>
+      <text class="l" x="160" y="523" style="text-anchor:start">허용된 웹 요청</text>
+      <rect class="b " x="48" y="546" width="200" height="64" rx="4"/><text class="t" x="148.0" y="574.0">Burp Suite</text><text class="s" x="148.0" y="593.0">요청 · 응답 원문 보관</text>
+      <rect class="b " x="330" y="546" width="200" height="64" rx="4"/><text class="t" x="430.0" y="574.0">진단 대상</text><text class="s" x="430.0" y="593.0">허용 범위 안의 서비스</text>
+      <path class="a " d="M248 578H330" marker-end="url(#ah)" marker-start="url(#ah)"/>
+    </svg></div><figcaption>ABBF 아키텍처. 점선은 가드가 사람에게 승인을 요청하는 흐름입니다.<span class="swipe"> 옆으로 밀어서 볼 수 있습니다.</span></figcaption></figure>
+    <ul>
+      <li><b>ABBF 앱:</b> 점검을 시작하고 진행 상황, 취약점, 보고서를 확인하는 화면입니다.</li>
+      <li><b>오케스트레이터:</b> 그래프 상태를 읽고 다음에 실행할 에이전트를 정합니다. AI가 아니라 Python 코드가 정해진 규칙대로 판단합니다.</li>
+      <li><b>에이전트 24개:</b> 정찰, 권한, 인증, XSS, 인젝션 등 분야별로 역할이 나뉩니다. 기본 3개까지 동시에 실행합니다.</li>
+      <li><b>가드:</b> 에이전트가 셸, 웹 요청, Burp 도구를 쓰기 직전에 끼어들어 허용, 차단, 승인 요청 중 하나로 판정합니다.</li>
+      <li><b>Burp Suite → 진단 대상:</b> 요청이 Burp를 거치므로 원문이 히스토리에 남아 사람이 그대로 다시 확인할 수 있습니다.</li>
+    </ul>
+    <p style="margin-top:20px">에이전트끼리는 직접 대화하지 않습니다. 목표, 할 일, 알아낸 사실, 취약점을 SQLite로 만든 지식 그래프에 쓰고, 다음 에이전트가 그래프를 읽습니다.</p>
   </div></section>
   <section><div class="wrap">
     <h2>작동 과정</h2>
